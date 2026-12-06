@@ -438,6 +438,8 @@ export default class LevelScene extends Phaser.Scene {
       this.npcSprite = this.add
         .sprite(x, y, NPC_SHEET, 0)
         .setOrigin(0.5, 1)
+        // 1.5x supaya Kakek terlihat lebih tinggi daripada Araksa (32x32 -> 48px).
+        .setScale(1.5)
         .setDepth(DEPTH.player - 2);
       if (this.anims.exists('npc_idle')) this.npcSprite.play('npc_idle');
     } else {
@@ -445,8 +447,8 @@ export default class LevelScene extends Phaser.Scene {
       this.npcSprite = this.add.rectangle(x, y, 30, 44, 0x8a8f96).setOrigin(0.5, 1);
     }
 
-    // Label nama di atas kepala.
-    const labelY = y - this.npcSprite.displayHeight - 8;
+    // Label nama di atas kepala (jarak 16 px supaya tidak menempel ke kepala).
+    const labelY = y - this.npcSprite.displayHeight - 16;
     this.add
       .text(x, labelY, 'Kakek', {
         fontFamily: 'monospace',
