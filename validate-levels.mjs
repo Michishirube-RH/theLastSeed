@@ -267,25 +267,30 @@ if (spawnIssues.length) {
 // ---------------------------------------------------------------------------
 // PEMERIKSAAN MONSTER (Mushroom).
 //
-//   1. Monster hanya boleh ada di layar yang ditentukan: 1-2, 2-3, 3-3.
+//   1. Monster boleh ada di SEMUA layar kecuali 2-2 (seluruh tengahnya jurang,
+//      tidak ada tanah untuk berpijak).
 //   2. Monster harus berdiri di atas tile padat ('#', '=', '-').
 //   3. Monster minimal 2 tile dari spawn, supaya pemain tidak langsung mati
 //      begitu respawn (sama seperti aturan duri di atas).
 //   4. Rentang patroli tidak boleh melewati tepi platform — kalau tidak,
 //      monster berjalan lalu jatuh ke jurang.
+//   5. Rentang patroli tidak boleh menutupi zona goal.
+//   6. Rentang patroli tidak boleh menyentuh rute papan bergerak.
 // ---------------------------------------------------------------------------
-const MONSTER_LEVELS = new Set(['1-2', '2-3', '3-3']);
+const NO_MONSTER_LEVELS = new Set(['2-2']); // jurang pengorbanan
 const monsterIssues = [];
 let monsterCount = 0;
+const monsterLevels = [];
 
 const isSolid = (ch) => ch === '#' || ch === '=' || ch === '-';
 
 for (const level of LEVELS) {
   const list = level.monsters || [];
-  if (list.length && !MONSTER_LEVELS.has(level.name)) {
-    monsterIssues.push(`${level.name}: monster tidak diizinkan di layar ini`);
+  if (list.length && NO_MONSTER_LEVELS.has(level.name)) {
+    monsterIssues.push(`${level.name}: monster tidak boleh ada di layar jurang ini`);
   }
   if (!list.length) continue;
+  monsterLevels.push(level.name);
 
   const spawnX = level.spawn.c * TILE + TILE / 2;
 
@@ -362,7 +367,10 @@ if (monsterIssues.length) {
   monsterIssues.forEach((s) => console.log('   ' + s));
   allOk = false;
 } else {
-  console.log(`\n✅ ${monsterCount} monster valid (hanya di 1-2, 2-3, 3-3; aman dari spawn & jurang).`);
+  console.log(
+    `\n✅ ${monsterCount} monster valid di ${monsterLevels.length} layar ` +
+      `(${monsterLevels.join(', ')}; aman dari spawn, jurang, goal & papan bergerak).`
+  );
 }
 
 console.log(

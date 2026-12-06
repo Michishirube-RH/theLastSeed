@@ -92,6 +92,11 @@ export const LEVELS = [
       { tex: 'c_pohon2', c: 21, r: 16 },
       { tex: 'c_pohon1', c: 27, r: 16 },
     ],
+    // Satu monster pengenalan, sengaja SETELAH Kakek (c16) dan jauh dari goal
+    // (c29-30). Tanah 1-1 seluruhnya padat, jadi tidak ada risiko jatuh.
+    monsters: [
+      { c: 23, r: 16, range: 3, speed: 30 },
+    ],
     npc: { type: 'kakek', c: 16, r: 16 },
     onEnter: 'kakek',
   },
@@ -139,12 +144,14 @@ export const LEVELS = [
       { c: 25, r: 17 },
     ],
     // Monster Mushroom: berpatroli di tanah, dibunuh HANYA dengan diinjak.
-    // Sengaja jauh dari spawn (c2) dan tidak di jalur panjat yang sempit.
-    // Monster kanan memakai range 2 supaya tidak menyentuh zona goal c28-29
-    // (rentang 795-810, sedangkan goal mulai di x=840).
+    //
+    // Monster di papan D (r9) DIHAPUS: papan itu dipanjat dari bawah, dan
+    // monster setinggi pemain tidak mungkin diinjak dari bawah — kepala Araksa
+    // membentur badannya sebelum sempat mendarat. Papannya juga hanya 90 px,
+    // tidak cukup untuk melompati. Jadi monster ditaruh di tanah lapang yang
+    // didekati dari samping.
     monsters: [
-      { c: 19, r: 9, range: 3, speed: 30 },   // di atas platform D
-      { c: 26, r: 16, range: 2, speed: 34 },  // tanah akhir, sebelum goal
+      { c: 26, r: 16, range: 2, speed: 34 }, // tanah akhir, sebelum goal c28-29
     ],
     backdrop: 'farm', // latar 100% tile Kenney (lihat LevelScene.buildFarmBackdrop)
     decor: [
@@ -181,6 +188,12 @@ export const LEVELS = [
     hazards: [
       { c: 27, r: 16 },
     ],
+    // Tanah 1-3 hanya di c0-4 (kiri) dan c26-31 (kanan). Tanah kanan sudah
+    // dipakai duri c27 + goal c29-30, jadi monster ditaruh di tanah kiri yang
+    // lapang. c4 berjarak 3 tile dari spawn c1 — di atas batas aman 2 tile.
+    monsters: [
+      { c: 4, r: 16, range: 2, speed: 30 },
+    ],
     decor: [
       { tex: 'c_pohon2', c: 30, r: 16 },
     ],
@@ -215,6 +228,12 @@ export const LEVELS = [
       { c: 14, r: 16 },
       { c: 20, r: 16 },
       { c: 26, r: 16 },
+    ],
+    // Dua monster di tanah, di sela-sela duri c14/c20/c26. Patroli sengaja
+    // tidak menyentuh duri maupun goal (c28-29).
+    monsters: [
+      { c: 6, r: 16, range: 3, speed: 32 },
+      { c: 23, r: 16, range: 2, speed: 32 },
     ],
     decor: [
       { tex: 'c_pohon1', c: 4, r: 16 },
@@ -282,11 +301,15 @@ export const LEVELS = [
       { c0: 10, c1: 12, r: 16 },
       { c0: 14, c1: 16, r: 16 },
     ],
-    // Monster di tanah solid: c6 (kiri, 2,5 tile dari spawn c2) dan c21
-    // (kanan, setelah semua peti runtuh). Peti runtuh ada di c10-16, jadi aman.
+    // Monster di tanah solid: c8 (kiri, jauh dari spawn c2 dan dari celah peti
+    // runtuh c10-16) dan c21 (kanan, setelah semua peti runtuh).
+    //
+    // c6 TERLALU DEKAT ke celah: pemain mendarat dari lompatan panjang lalu
+    // langsung menabrak monster yang sedang berjalan ke arahnya (terukur 13
+    // kematian dalam 5 sesi bot vs 0 tanpa monster). c8 memberi jarak aman.
     monsters: [
-      { c: 6, r: 16, range: 4, speed: 32 },
-      { c: 21, r: 16, range: 5, speed: 32 },
+      { c: 8, r: 16, range: 2, speed: 32 },
+      { c: 21, r: 16, range: 3, speed: 32 },
     ],
     decor: [
       { tex: 'c_pohon1', c: 4, r: 16 },
@@ -320,6 +343,13 @@ export const LEVELS = [
     ]),
     movers: [
       { c0: 21, c1: 22, r: 16, axis: 'x', dist: 2, speed: 40 },
+    ],
+    // Monster di tanah kiri (c8) dan kanan (c26). Kanan sengaja c26: rute
+    // papan bergerak c21-22 mencapai x=750, sedangkan patroli c26 mulai di
+    // x=780 — jadi pemain yang masih berdiri di papan tidak tersentuh.
+    monsters: [
+      { c: 8, r: 16, range: 3, speed: 32 },
+      { c: 26, r: 16, range: 2, speed: 34 },
     ],
     decor: [
       { tex: 'c_pohonBesar3', c: 4, r: 16 },
@@ -359,6 +389,12 @@ export const LEVELS = [
       { c: 16, r: 16 },
       { c: 24, r: 16 },
     ],
+    // Monster di sela duri: c5 (antara spawn c2 dan duri c8) dan c12 (antara
+    // duri c8 dan c16). Patroli 2-3 tile, tidak menyentuh duri mana pun.
+    monsters: [
+      { c: 5, r: 16, range: 3, speed: 32 },
+      { c: 12, r: 16, range: 3, speed: 32 },
+    ],
     decor: [
       { tex: 'c_pohonBesar3', c: 3, r: 16 },
       { tex: 'c_kayu3', c: 30, r: 16 },
@@ -397,14 +433,15 @@ export const LEVELS = [
     movers: [
       { c0: 20, c1: 22, r: 16, axis: 'x', dist: 2, speed: 45 },
     ],
-    // Monster di tanah solid kiri (c7) & kanan (c27). Peti runtuh c13-18 dan
-    // platform bergerak c20-22 sengaja dihindari supaya patroli tidak bentrok.
-    // Monster kanan memakai c27 (bukan c26) karena papan bergerak c20-22 bisa
-    // mencapai x=750 — kalau monster berpatroli sampai sana, pemain yang masih
-    // berdiri di papan langsung mati sebelum sempat mendarat.
+    // Monster di tanah solid kiri (c7) & kanan (c28).
+    //
+    // c27 TERLALU DEKAT dengan tempat mendarat dari papan bergerak c20-22:
+    // pemain melompat dari papan lalu mendarat tepat di depan monster yang
+    // berjalan ke arahnya (terukur 17 kematian di kolom 26). c28 memberi
+    // ruang pendaratan, dan masih 1 tile dari goal c29-30.
     monsters: [
-      { c: 7, r: 16, range: 4, speed: 30 },
-      { c: 27, r: 16, range: 2, speed: 34 },
+      { c: 7, r: 16, range: 3, speed: 30 },
+      { c: 28, r: 16, range: 1, speed: 34 },
     ],
     decor: [
       { tex: 'c_pohonBesar3', c: 30, r: 16 },
@@ -442,6 +479,14 @@ export const LEVELS = [
     ],
     movers: [
       { c0: 20, c1: 22, r: 16, axis: 'x', dist: 1, speed: 35 },
+    ],
+    // Monster di tanah kanan, sebelum goal c27-28.
+    //
+    // c25 TERLALU DEKAT dengan tempat mendarat dari papan bergerak c20-22
+    // (rute sampai x=720): pemain mendarat lalu langsung menabrak monster
+    // (terukur 3 kematian di kolom 24). c26 memberi ruang pendaratan.
+    monsters: [
+      { c: 26, r: 16, range: 1, speed: 34 },
     ],
     decor: [
       { tex: 'c_pohonBesar3', c: 26, r: 16 },

@@ -7,7 +7,7 @@
 //   3. Game feel: gerak, animasi, lompat penuh, variable jump, coyote
 //   4. 10 level terbangun (tile, duri, runtuh, gerak, tunas pengikut)
 //   5. Tidak ada kematian otomatis saat diam di semua level
-//   5b. Monster Mushroom: injak = mati, samping = pemain mati, hanya 3 layar
+//   5b. Monster Mushroom: injak = mati, samping = pemain mati, di 9 layar
 //   6. Pengorbanan: pilih A -> A terbang -> jembatan -> B tersisa -> bisa menyeberang
 //   7. Debug overlay (?debug=1)
 //   8. Playthrough penuh dua cabang (korbankan A dan B) sampai Ending
@@ -50,7 +50,10 @@ async function clearOverlays(p) {
       await p.evaluate(() => {
         const g = window.__game;
         const s = g.scene.getScene('Kakek');
-        if (s && s.box && s.phase === 'dialog') {
+        // Scene bisa sudah "aktif" tapi create() belum selesai, sehingga
+        // box/camera belum ada. Lewati; loop di luar mencoba lagi.
+        if (!s || !s.box || !s.cameras || !s.cameras.main || s.done) return;
+        if (s.phase === 'dialog') {
           s.phase = 'seeds';
           s.box.hide();
           s.finishSequence();
@@ -356,13 +359,13 @@ async function clearOverlays(p) {
   await p.waitForTimeout(900);
   await clearOverlays(p);
 
-  // Monster hanya boleh ada di 1-2, 2-3, 3-3.
+  // Monster harus ada di semua layar kecuali 2-2 (jurang).
   const where = await p.evaluate(async () => {
     const { LEVELS } = await import('/src/data/levels.js');
     return LEVELS.filter((L) => (L.monsters || []).length).map((L) => L.name);
   });
-  where.join(',') === '1-2,2-3,3-3'
-    ? ok('Monster hanya di 3 layar', where.join(', '))
+  where.join(',') === '1-1,1-2,1-3,2-1,2-3,3-1,3-2,3-3,3-4'
+    ? ok('Monster di 9 layar (kecuali 2-2)', where.join(', '))
     : no('Sebaran monster', where.join(',') || 'tidak ada');
 
   // Bangun 1-2 dan periksa monster benar-benar ada di scene.
@@ -377,22 +380,29 @@ async function clearOverlays(p) {
 
   const built = await p.evaluate(() => {
     const s = window.__game.scene.getScene('Level');
+    const m = s.monsters && s.monsters[0];
+    const pl = s.player;
     return {
       count: s.monsters ? s.monsters.length : -1,
-      tex: s.monsters && s.monsters[0] ? s.monsters[0].texture.key : null,
-      anim: s.monsters && s.monsters[0] && s.monsters[0].anims.currentAnim
-        ? s.monsters[0].anims.currentAnim.key
-        : null,
+      tex: m ? m.texture.key : null,
+      anim: m && m.anims.currentAnim ? m.anims.currentAnim.key : null,
+      // Ukuran monster vs pemain: tinggi gambar monster harus >= tinggi MC.
+      monH: m ? Math.round(m.displayHeight * (35 / 64)) : -1, // 35/64 = isi gambar
+      monW: m ? Math.round(m.displayWidth * (30 / 80)) : -1,
+      playerH: pl ? pl.body.height : -1,
     };
   });
-  built.count === 2 && built.tex === 'mush_run' && built.anim === 'mush_run'
-    ? ok('2 monster berjalan di 1-2', `${built.count} monster, anim ${built.anim}`)
+  built.count === 1 && built.tex === 'mush_run' && built.anim === 'mush_run'
+    ? ok('1 monster berjalan di 1-2', `${built.count} monster, anim ${built.anim}`)
     : no('Monster di 1-2', JSON.stringify(built));
+  built.monH >= built.playerH
+    ? ok('Monster setinggi pemain', `monster ${built.monW}x${built.monH}px vs MC ${built.playerH}px`)
+    : no('Ukuran monster', `monster ${built.monH}px vs MC ${built.playerH}px`);
 
   // Patroli: posisi harus berubah dalam 1 detik.
   const patrol = await p.evaluate(async () => {
     const s = window.__game.scene.getScene('Level');
-    const m = s.monsters[1];
+    const m = s.monsters[0];
     const x0 = Math.round(m.x);
     await new Promise((r) => setTimeout(r, 1000));
     return { x0, x1: Math.round(m.x) };
@@ -404,7 +414,7 @@ async function clearOverlays(p) {
   // Injak dari atas: monster mati, pemain selamat & terpantul.
   const stomp = await p.evaluate(async () => {
     const s = window.__game.scene.getScene('Level');
-    const m = s.monsters[1];
+    const m = s.monsters[0];
     const deaths0 = window.__state.deaths;
     s.player.body.enable = true;
     s.player.isDead = false;
@@ -431,10 +441,10 @@ async function clearOverlays(p) {
     : no('Stomp tidak aman', JSON.stringify(stomp));
 
   // Tabrak dari samping: pemain mati, monster tetap hidup.
-  // Level di-restart dulu supaya monster kembali hidup (monster di index 1
-  // sudah mati diuji injak di atas), lalu pemain ditaruh di KANAN monster
-  // yang berdiri di tanah solid. Tanah 1-2 membentang sampai dinding kanan,
-  // jadi pemain tidak mungkin jatuh ke jurang sebelum sempat menabrak.
+  // Level di-restart dulu supaya monster kembali hidup (monster index 0 sudah
+  // mati diuji injak di atas), lalu pemain ditaruh di KANAN monster yang
+  // berdiri di tanah solid. Tanah 1-2 membentang sampai dinding kanan, jadi
+  // pemain tidak mungkin jatuh ke jurang sebelum sempat menabrak.
   await p.evaluate(() => {
     const g = window.__game;
     window.__state.chosen = null;
@@ -446,12 +456,17 @@ async function clearOverlays(p) {
 
   const side = await p.evaluate(async () => {
     const s = window.__game.scene.getScene('Level');
-    const m = s.monsters[1];
+    const m = s.monsters[0];
     const deaths0 = window.__state.deaths;
     s.player.body.enable = true;
     s.player.isDead = false;
-    s.player.setPosition(m.x + 34, m.body.bottom); // kaki tepat di permukaan tanah
-    s.player.setVelocity(-120, 0);
+    // Ditaruh MENEMPEL di sisi kanan monster. Body monster 28 px (m.x-14 ..
+    // m.x+14), body pemain 20 px. Di m.x+16 pemain menempati m.x+6 .. m.x+26,
+    // jadi overlap 8 px — cukup lebar sehingga tidak hilang walau monster
+    // bergerak 0,57 px per frame. Kecepatan mendatar tidak dipakai karena
+    // Player.update menimpanya setiap frame saat tidak ada input.
+    s.player.setPosition(m.x + 16, m.body.bottom);
+    s.player.setVelocity(0, 0);
     for (let i = 0; i < 100; i++) {
       await new Promise((r) => setTimeout(r, 16));
       if (s.player.isDead) break;

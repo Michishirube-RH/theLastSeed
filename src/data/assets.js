@@ -195,8 +195,22 @@ export const MUSH = {
 export const MUSH_FRAME_W = 80;
 export const MUSH_FRAME_H = 64;
 
-/** Skala tampilan: 80x64 -> 40x32 px, sebanding Araksa (32x32). */
-export const MUSH_SCALE = 0.5;
+/**
+ * Kotak isi di dalam frame 80x64 — piksel yang benar-benar terlihat.
+ *
+ * Frame-nya banyak ruang kosong: gambar jamur hanya menempati 30x35 px di
+ * bagian bawah. Angka ini diukur dari `Mushroom-Run.png` (x 24..53, y 29..63).
+ * Dipakai Monster untuk menaruh body fisika tepat di gambar, bukan di frame.
+ */
+export const MUSH_CONTENT = { x: 24, y: 29, w: 30, h: 35 };
+
+/**
+ * Skala tampilan: 80x64 -> 96x77 px, dengan gambar terlihat 36x42 px.
+ *
+ * Araksa terlihat 27x42 px (frame 32x48), jadi tinggi monster sekarang SAMA
+ * dengan pemain. Sebelumnya 0,5 -> gambar hanya 15x17,5 px alias sepertiga MC.
+ */
+export const MUSH_SCALE = 1.2;
 
 export const MUSH_ANIMS = {
   mush_idle: { key: MUSH.idle, frameRate: 6, repeat: -1 },

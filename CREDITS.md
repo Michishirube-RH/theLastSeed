@@ -108,8 +108,10 @@ build. Sprite ini dipakai sebagai Kakek di level 1-1 dan sebagai potret dialog.
 | Spesifikasi | spritesheet 80×64 px per frame; Idle 7 frame, Run 8 frame, Die 15 frame |
 
 Dipasang lewat `load.spritesheet` (bukan digabung ke canvas) karena tiap
-animasi sudah punya jumlah frame berbeda. Ditampilkan dengan skala 0.5 →
-40×32 px, sebanding dengan Araksa (32×32).
+animasi sudah punya jumlah frame berbeda. Ditampilkan dengan skala 1,2 →
+gambar terlihat **36×42 px**, setinggi Araksa (27×42 px). Kotak isi gambar
+(`MUSH_CONTENT`: 30×35 px di dalam frame 80×64) dipakai untuk menaruh body
+fisika tepat di gambar, bukan di ruang kosong frame.
 
 Halaman aset mencantumkan label **"No generative AI was used"**, sehingga
 memenuhi aturan kompetisi. Sesuai klausa lisensinya, **paket mentahnya tidak

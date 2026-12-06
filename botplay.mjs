@@ -31,6 +31,10 @@ for (let i = 0; i < 16; i++) {
   if (k.includes('Kakek')) {
     await p.evaluate(() => {
       const s = window.__game.scene.getScene('Kakek');
+      // Scene bisa sudah "aktif" tapi create() belum selesai (box/camera belum
+      // ada). Lewati saja; loop di luar akan mencoba lagi.
+      if (!s || !s.box || !s.cameras || !s.cameras.main) return;
+      if (s.done) return;
       s.phase = 'seeds';
       s.box.hide();
       s.finishSequence();
@@ -39,6 +43,7 @@ for (let i = 0; i < 16; i++) {
   } else if (k.includes('Story')) {
     await p.evaluate(() => {
       const s = window.__game.scene.getScene('Story');
+      if (!s || !s.lines) return;
       s.lineIndex = s.lines.length;
       s.finish();
     });
@@ -88,6 +93,22 @@ await p.evaluate(() => {
     const active = g.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key);
     const lv = g.scene.getScene('Level');
     const pl = lv && lv.player;
+
+    // Catat lokasi tiap kematian (untuk diagnosa: kolom mana yang mematikan).
+    if (window.__deaths === undefined) window.__deaths = [];
+    if (window.__lastDeaths === undefined) window.__lastDeaths = window.__state.deaths;
+    if (window.__state.deaths > window.__lastDeaths) {
+      window.__deaths.push({
+        col: Math.floor((window.__lastX || 0) / 30),
+        x: window.__lastX || 0,
+        y: window.__lastY || 0,
+      });
+      window.__lastDeaths = window.__state.deaths;
+    }
+    if (pl) {
+      window.__lastX = Math.round(pl.x);
+      window.__lastY = Math.round(pl.y);
+    }
 
     const st = {
       active,
@@ -297,11 +318,13 @@ await p.evaluate(() => {
     // Monster membunuh kalau disentuh dari samping, jadi bot harus melompat
     // saat monster sudah dekat. Kalau ternyata mendarat di atasnya, itu justru
     // stomp yang sah — jadi melompat selalu aman untuk kedua kasus.
+    // Ambang 78 px = lebar badan monster (28) + lebar badan pemain (20) +
+    // jarak aman; monster setinggi pemain, jadi tidak bisa dilangkahi.
     let monsterDist = 999;
     for (const mon of lv.monsters || []) {
       if (!mon.active || !mon.alive || mon.dying) continue;
       const dx = mon.x - pl.x;
-      if (dx < -24) continue; // sudah terlewat
+      if (dx < -26) continue; // sudah terlewat
       // Hanya monster yang sebaris dengan kaki pemain (bukan yang di atas).
       if (Math.abs(mon.body.bottom - pl.y) > 34) continue;
       monsterDist = Math.min(monsterDist, dx);
@@ -310,13 +333,20 @@ await p.evaluate(() => {
     const wantJump =
       onFloor &&
       (gapDist < 20 || wallAhead || aboveAhead || spikeDist < 60 || crumbleAhead ||
-        monsterDist < 62);
+        monsterDist < 78);
 
     // Tahan lompat sesuai lebar celah, lalu lepas. Ini memakai variable jump
     // yang sama seperti pemain manusia: celah sempit = tap singkat.
     const now = performance.now();
     if (wantJump && now - (window.__lastJump || 0) > 330) {
       let hold = gapWidth <= 1 ? 150 : gapWidth === 2 ? 260 : 300;
+
+      // Monster setinggi pemain: lompat pendek (150 ms) hanya naik ~67 px
+      // sementara monster + badan pemain butuh ~76 px, sehingga kaki pemain
+      // menyapu badan monster dan mati. Kalau penyebab lompatnya monster,
+      // paksa lompat penuh — mendarat di atasnya justru stomp yang sah.
+      if (monsterDist < 78) hold = 320;
+
       let plan = null;
 
       // Kalau ada permukaan berikutnya yang bisa dihitung, pakai hasil
@@ -368,6 +398,8 @@ async function playLevel(name, tunas) {
       // alasan lain (duri di bawah platform panjang), bukan soal hold.
       window.__USE_PLAN = n === '1-2';
       window.__jumpLog = [];
+      window.__deaths = [];
+      window.__lastDeaths = window.__state.deaths;
       window.__pressRight(true);
       let maxX = 0;
       let reason = '';
@@ -384,14 +416,19 @@ async function playLevel(name, tunas) {
           const g = window.__game;
           if (g.scene.isActive('Story')) {
             const x = g.scene.getScene('Story');
-            x.lineIndex = x.lines.length;
-            x.finish();
+            if (x && x.lines) {
+              x.lineIndex = x.lines.length;
+              x.finish();
+            }
           }
           if (g.scene.isActive('Kakek')) {
             const x = g.scene.getScene('Kakek');
-            x.phase = 'seeds';
-            x.box.hide();
-            x.finishSequence();
+            // Scene bisa aktif tapi create() belum selesai (box/camera belum ada).
+            if (x && x.box && x.cameras && x.cameras.main && !x.done) {
+              x.phase = 'seeds';
+              x.box.hide();
+              x.finishSequence();
+            }
           }
           await new Promise((r) => setTimeout(r, 260));
           continue;
@@ -404,7 +441,7 @@ async function playLevel(name, tunas) {
       }
 
       window.__pressRight(false);
-      return { reason, maxX, trace: window.__jumpLog };
+      return { reason, maxX, trace: window.__jumpLog, deathsAt: window.__deaths };
     },
     { n: name, trace: !!process.env.TRACE }
   );
@@ -417,6 +454,7 @@ async function playLevel(name, tunas) {
     reason: result.reason,
     maxX: result.maxX,
     deaths: endDeaths - startDeaths,
+    deathsAt: result.deathsAt || [],
     trace: result.trace,
   };
 }
@@ -439,6 +477,15 @@ for (const r of results) {
     `${r.name.padEnd(5)} | ${String(r.tunas || 'default').padEnd(7)} | ` +
       `${(r.reached ? 'LOLOS -> ' + r.reason : 'GAGAL').padEnd(16)} | ${String(r.maxX).padStart(6)} | ${r.deaths}`
   );
+  // Kolom tempat kematian menumpuk -> penanda monster/duri yang terlalu kejam.
+  if (r.deaths > 0 && r.deathsAt && r.deathsAt.length) {
+    const hist = {};
+    for (const d of r.deathsAt) hist[d.col] = (hist[d.col] || 0) + 1;
+    const worst = Object.entries(hist).sort((a, b) => b[1] - a[1])[0];
+    if (worst && worst[1] >= 3) {
+      console.log(`      ! ${worst[1]} kematian di kolom ${worst[0]} (x=${worst[0] * 30})`);
+    }
+  }
   if (process.env.TRACE && (r.name === process.env.ONLY || r.name === '1-2') && r.trace) {
     console.log('  jump log:');
     for (const j of r.trace.slice(0, 40)) console.log('   ', JSON.stringify(j));

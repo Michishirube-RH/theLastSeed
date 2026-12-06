@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { DEPTH } from '../config.js';
 import { TILE, colToX, rowToY } from '../data/tileset.js';
-import { MUSH, MUSH_SCALE } from '../data/assets.js';
+import { MUSH, MUSH_SCALE, MUSH_CONTENT } from '../data/assets.js';
+
+/** Toleransi injak (px dunia). Body sudah saling menembus saat overlap terdeteksi. */
+const STOMP_TOL = 12;
 
 /**
  * Monster — Mushroom yang berpatroli di tanah.
@@ -29,8 +32,9 @@ export default class Monster extends Phaser.Physics.Arcade.Sprite {
    */
   constructor(scene, col, row, range = 2, speed = 34, grid = null) {
     const x = colToX(col) + TILE / 2;
-    // rowToY(row) = permukaan atas baris itu. Monster 64 px * 0.5 = 32 px,
-    // jadi origin (0.5, 1) menaruh kakinya tepat di permukaan.
+    // rowToY(row) = permukaan atas baris itu. Gambar jamur menempel di dasar
+    // frame (MUSH_CONTENT), jadi origin (0.5, 1) menaruh kakinya tepat di
+    // permukaan tanah.
     const y = rowToY(row);
 
     super(scene, x, y, MUSH.run);
@@ -42,14 +46,18 @@ export default class Monster extends Phaser.Physics.Arcade.Sprite {
     this.setScale(MUSH_SCALE);
     this.setDepth(DEPTH.hazard);
 
-    // Body lebih kecil dari gambar: 80x64 asli -> 30x24 px di dunia.
-    // Bagian atas sengaja sedikit longgar supaya "injak" terasa adil.
-    const bw = 30;
-    const bh = 24;
-    this.body.setSize(bw / MUSH_SCALE, bh / MUSH_SCALE);
+    // Body fisika mengikuti GAMBAR, bukan frame 80x64 yang banyak ruang kosong.
+    // Ukuran di dunia: 28x34 px (gambar terlihat 36x42 px), jadi pemain baru
+    // mati kalau benar-benar bersentuhan — dulu body 30x24 px padahal gambar
+    // hanya 15x17,5 px, sehingga pemain mati sebelum terlihat menyentuh.
+    const bw = 28;
+    const bh = 34;
+    const fw = bw / MUSH_SCALE; // ukuran body dalam koordinat frame
+    const fh = bh / MUSH_SCALE;
+    this.body.setSize(fw, fh);
     this.body.setOffset(
-      (80 - bw / MUSH_SCALE) / 2,
-      64 - bh / MUSH_SCALE
+      MUSH_CONTENT.x + (MUSH_CONTENT.w - fw) / 2,
+      MUSH_CONTENT.y + (MUSH_CONTENT.h - fh) // rata bawah dengan gambar
     );
     this.body.setCollideWorldBounds(false);
     this.body.setAllowGravity(true);
@@ -78,13 +86,23 @@ export default class Monster extends Phaser.Physics.Arcade.Sprite {
     this.maxX = colToX(hi) + TILE / 2;
     if (this.maxX < this.minX) this.maxX = this.minX;
 
-    this.play('mush_run');
+    // Rentang sangat sempit (mis. `range: 1`) berarti monster ini penjaga
+    // diam, bukan patroli. Tanpa penanda ini, step() akan membalik arah tiap
+    // frame dan sprite-nya berkedip kiri-kanan.
+    this.guarding = this.maxX - this.minX < 2;
+
+    this.play(this.guarding ? 'mush_idle' : 'mush_run');
   }
 
   /** Dipanggil tiap frame oleh LevelScene. */
   step() {
     if (!this.alive || this.dying) return;
     if (!this.body) return;
+
+    if (this.guarding) {
+      this.body.velocity.x = 0;
+      return;
+    }
 
     // Berbalik kalau sudah menyentuh ujung rentang (dicek SEBELUM bergerak,
     // supaya posisi tidak pernah melewati batas).
@@ -111,9 +129,9 @@ export default class Monster extends Phaser.Physics.Arcade.Sprite {
     if (!this.alive || this.dying || !player.body) return false;
 
     const falling = player.body.velocity.y > 30;
-    // Toleransi 10 px: saat overlap terdeteksi, body sudah saling menembus
-    // sedikit, jadi perbandingan "kaki di atas kepala" perlu kelonggaran.
-    const feetAboveHead = player.body.bottom <= this.body.top + 10;
+    // Toleransi: saat overlap terdeteksi, body sudah saling menembus sedikit,
+    // jadi perbandingan "kaki di atas kepala" perlu kelonggaran.
+    const feetAboveHead = player.body.bottom <= this.body.top + STOMP_TOL;
 
     return falling && feetAboveHead;
   }
