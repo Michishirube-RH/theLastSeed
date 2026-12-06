@@ -16,6 +16,10 @@ export default class EndingScene extends Phaser.Scene {
 
   create() {
     this.phase = 'seed';
+    // Ending memakai musik ceria — dunia sudah pulih, jadi nada semangat
+    // terasa sebagai ganjaran setelah seluruh perjalanan.
+    audio.playBgm('bgm_level');
+
     this.cameras.main.setBackgroundColor(COLORS.skyTop);
 
     // ---- Latar: langit layu ----
@@ -436,7 +440,7 @@ export default class EndingScene extends Phaser.Scene {
     btn.on('pointerover', () => btn.setScale(1.06));
     btn.on('pointerout', () => btn.setScale(1));
     btn.on('pointerdown', () => {
-      audio.play('jump');
+      audio.play('click');
       GameState.reset();
       this.scene.start('Menu');
     });

@@ -249,10 +249,33 @@ Desain sengaja dibuat agar penggantian aset **hanya menyentuh satu file**.
 
 ### Mengganti audio
 
+Semua slot audio terdaftar di `SOUNDS` pada `src/data/assets.js`. Cukup ganti
+satu baris di sana — tidak perlu menyentuh `AudioManager` atau scene mana pun:
+
 ```js
-audio.register('jump', 'assets/jump.ogg');
+export const SOUNDS = {
+  jump: new URL('../../assets/sound/sounds/jump.wav', import.meta.url).href,
+  // ...
+};
 ```
-Kalau file tidak ada, `AudioManager` diam saja dan memakai suara prosedural.
+
+Yang perlu diketahui:
+
+- **Decode ditunda sampai interaksi pertama.** Browser memblokir `AudioContext`
+  sebelum ada klik/tombol, jadi `register()` hanya menyimpan URL. Jangan pindahkan
+  decode ke `register()` — dulu itu menyebabkan semua berkas hilang percuma.
+- **Semua SFX dinormalkan ke peak 1,0** saat decode. Jadi berkas pengganti tidak
+  perlu volume yang sama dengan yang lama; cukup ganti filenya.
+- **Volume per slot** diatur lewat tabel `SFX_VOLUME` dan `BGM_VOLUME` di
+  `AudioManager.js`.
+- **Musik di-loop otomatis** (`loop = true`). Kalau berkas musik pengganti punya
+  sambungan loop yang kasar, tambahkan namanya ke penanganan `makeSeamlessLoop()`
+  di `AudioManager.js` — atau biarkan, dan akan terdengar "klik" tiap putaran.
+- Kalau berkas gagal dimuat, `AudioManager` memakai bunyi osilator cadangan
+  sehingga game tetap bersuara dan tidak pernah crash.
+
+Tombol **M** mematikan/menyalakan suara; statusnya disimpan di `localStorage`
+(`tunas.muted`).
 
 ---
 

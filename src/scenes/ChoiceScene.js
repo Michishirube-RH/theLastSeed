@@ -19,6 +19,9 @@ export default class ChoiceScene extends Phaser.Scene {
   create() {
     this.chosen = false;
 
+    // Musik ambient menemanin layar pilihan.
+    audio.playBgm('bgm_calm');
+
     // Latar gelap.
     this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0d0904, 0.9).setOrigin(0, 0).setDepth(DEPTH.overlay);
 
@@ -151,7 +154,10 @@ export default class ChoiceScene extends Phaser.Scene {
       c.setScale(1);
       this.input.setDefaultCursor('default');
     });
-    c.on('pointerdown', () => this.pick(kind));
+    c.on('pointerdown', () => {
+      audio.play('click');
+      this.pick(kind);
+    });
 
     return c;
   }
@@ -165,6 +171,7 @@ export default class ChoiceScene extends Phaser.Scene {
     GameState.chosen = remaining;
 
     audio.play('sacrifice');
+    audio.play('coin');
 
     // Sorot kartu yang dipilih, pudarkan yang lain.
     this.cards.forEach((card, i) => {

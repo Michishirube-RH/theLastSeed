@@ -30,6 +30,9 @@ export default class KakekScene extends Phaser.Scene {
   }
 
   create() {
+    // Musik ambient, sama seperti menu & cerita.
+    audio.playBgm('bgm_calm');
+
     // Gelap tipis supaya fokus ke dialog, tapi level masih terlihat.
     this.add
       .rectangle(0, 0, GAME_W, GAME_H, 0x0d0904, 0.55)

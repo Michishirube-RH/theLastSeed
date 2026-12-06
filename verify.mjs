@@ -794,6 +794,121 @@ for (const kind of ['A', 'B']) {
   await p.close();
 }
 
+// ===========================================================================
+// 11. AUDIO
+// ===========================================================================
+{
+  const p = await newPage('audio');
+
+  // --- File ada di disk dan cocok dengan manifest SOUNDS ---
+  const manifest = await p.evaluate(async () => {
+    const mod = await import('/src/data/assets.js');
+    return mod.SOUNDS;
+  });
+  const missing = [];
+  for (const [slot, url] of Object.entries(manifest)) {
+    // URL di dev server berupa path /assets/sound/... — cek ke disk.
+    const rel = decodeURIComponent(url.replace(/^https?:\/\/[^/]+/, '').replace(/^\//, ''));
+    if (!fs.existsSync('D:/Lomba/unj/' + rel.split('?')[0])) missing.push(slot);
+  }
+  missing.length === 0
+    ? ok('Audio: 9 file ada di disk', `${Object.keys(manifest).length} slot cocok`)
+    : no('Audio: file hilang', missing.join(', '));
+
+  // --- Semua buffer ter-decode setelah interaksi ---
+  // newPage() sudah mengklik kanvas, jadi unlock() seharusnya sudah jalan.
+  const decoded = await p.evaluate(async () => {
+    const inst = window.__audio;
+    for (let i = 0; i < 60 && !inst.ready; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    // resume() bersifat asinkron — tunggu sampai context benar-benar jalan
+    // supaya pemeriksaan gain di bawah tidak membaca nilai tengah-ramp.
+    for (let i = 0; i < 40 && inst.ctx && inst.ctx.state !== 'running'; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return inst.stats();
+  });
+
+  const wantSlots = ['jump', 'land', 'death', 'sacrifice', 'grow', 'click', 'coin', 'bgm_level', 'bgm_calm'];
+  const gotSlots = decoded.buffers || [];
+  const lost = wantSlots.filter((s) => !gotSlots.includes(s));
+  lost.length === 0
+    ? ok('Audio: 9 buffer ter-decode', gotSlots.length + ' slot')
+    : no('Audio: buffer gagal decode', lost.join(', '));
+
+  decoded.state === 'running'
+    ? ok('Audio: AudioContext berjalan', 'state = ' + decoded.state)
+    : no('Audio: AudioContext tidak berjalan', 'state = ' + decoded.state);
+
+  // --- Crossfade loop memperpendek bgm_calm sepanjang fade (0,5 s) ---
+  // Durasi asli 20,87 s; hasil crossfade ~20,37 s. Kalau crossfade tidak
+  // jalan, durasinya tetap 20,87.
+  const calmDur = decoded.durations && decoded.durations.bgm_calm;
+  calmDur && calmDur > 20.0 && calmDur < 20.8
+    ? ok('Audio: loop bgm_calm di-crossfade', calmDur + ' s (asli 20,87)')
+    : no('Audio: crossfade bgm_calm tidak jalan', String(calmDur));
+
+  // --- Musik menu berbunyi dan loop ---
+  const menuBgm = await p.evaluate(async () => {
+    const inst = window.__audio;
+    return inst.stats();
+  });
+  menuBgm.bgm === 'bgm_calm' && menuBgm.bgmLooping === true
+    ? ok('Audio: BGM menu = bgm_calm, loop aktif', 'bgm=' + menuBgm.bgm)
+    : no('Audio: BGM menu salah', `bgm=${menuBgm.bgm} loop=${menuBgm.bgmLooping}`);
+
+  // --- Musik level berganti saat masuk gameplay ---
+  await p.evaluate(() => window.__game.scene.start('Level', { levelName: '1-1' }));
+  await p.waitForTimeout(1200);
+  await clearOverlays(p);
+  await p.waitForTimeout(600);
+  const lvlBgm = await p.evaluate(async () => {
+    const inst = window.__audio;
+    return inst.stats();
+  });
+  lvlBgm.bgm === 'bgm_level'
+    ? ok('Audio: BGM level = bgm_level', 'bgm=' + lvlBgm.bgm)
+    : no('Audio: BGM level tidak berganti', 'bgm=' + lvlBgm.bgm);
+
+  // --- Tombol M membisukan dan menyimpan pilihan ---
+  await p.keyboard.press('KeyM');
+  await p.waitForTimeout(400);
+  const muted = await p.evaluate(async () => {
+    const inst = window.__audio;
+    return { stats: inst.stats(), stored: window.localStorage.getItem('tunas.muted') };
+  });
+  muted.stats.muted === true && muted.stats.masterGain === 0 && muted.stored === '1'
+    ? ok('Audio: M membisukan + tersimpan', 'gain=0, localStorage=1')
+    : no('Audio: M tidak berfungsi', JSON.stringify(muted));
+
+  // --- Pilihan bisu bertahan setelah reload ---
+  await p.reload({ waitUntil: 'networkidle' });
+  await p.waitForTimeout(1500);
+  await p.mouse.click(480, 270);
+  await p.waitForTimeout(400);
+  const afterReload = await p.evaluate(async () => {
+    const inst = window.__audio;
+    return inst.stats();
+  });
+  afterReload.muted === true && afterReload.masterGain === 0
+    ? ok('Audio: status bisu bertahan setelah reload', 'gain=0')
+    : no('Audio: status bisu hilang setelah reload', JSON.stringify(afterReload));
+
+  // --- Tombol M menyalakan kembali ---
+  await p.keyboard.press('KeyM');
+  await p.waitForTimeout(400);
+  const unmuted = await p.evaluate(async () => {
+    const inst = window.__audio;
+    return { stats: inst.stats(), stored: window.localStorage.getItem('tunas.muted') };
+  });
+  unmuted.stats.muted === false && unmuted.stats.masterGain > 0.1 && unmuted.stored === '0'
+    ? ok('Audio: M menyalakan lagi', 'gain=' + unmuted.stats.masterGain)
+    : no('Audio: gagal menyalakan lagi', JSON.stringify(unmuted));
+
+  await p.close();
+}
+
 await browser.close();
 
 // ===========================================================================

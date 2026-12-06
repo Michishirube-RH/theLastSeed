@@ -222,8 +222,17 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     // ================= MENDARAT =================
     if (onFloor && !this.wasOnFloor) {
       if (this.fallSpeedOnLand > 120) {
-        audio.play('land');
         const impact = Phaser.Math.Clamp(this.fallSpeedOnLand / 700, 0.2, 1);
+        // Slot 'land' memakai explosion.wav (tidak ada file khusus mendarat).
+        // Diputar lebih cepat + volume kecil supaya terdengar seperti hentakan
+        // ringan, bukan ledakan. rateJitter mencegah bunyi terdengar identik
+        // saat pemain mendarat berkali-kali.
+        audio.play('land', {
+          rate: 1.9 + impact * 0.5,
+          rateJitter: 0.08,
+          volume: 0.18 + impact * 0.22,
+          gap: 0.05,
+        });
         this.doSquash(1 + 0.22 * impact, 1 - 0.22 * impact, 110);
         this.scene.events.emit('player-land', impact, this);
       }

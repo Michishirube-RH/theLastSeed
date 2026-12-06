@@ -141,6 +141,10 @@ export default class LevelScene extends Phaser.Scene {
   create() {
     const L = this.level;
 
+    // Musik gameplay. Idempoten: saat scene di-restart antar level, track yang
+    // sama tidak diulang dari awal sehingga musiknya terasa menyambung.
+    audio.playBgm('bgm_level');
+
     this.cameras.main.setBackgroundColor(COLORS.skyTop);
     this.physics.world.setBounds(0, -400, GAME_W, GROUND_Y + 400);
 
@@ -227,8 +231,15 @@ export default class LevelScene extends Phaser.Scene {
 
     // Saat level di-resume setelah adegan cerita, mainkan fade-in lagi supaya
     // peralihannya tidak terasa "patah".
+    //
+    // PENTING: overlay cerita/Kakek memutar bgm_calm (lihat scene-nya). Tanpa
+    // mengembalikan bgm_level di sini, seluruh sisa level akan dimainkan dengan
+    // musik ambient karena tidak ada yang memulihkannya.
     this.events.off('resume');
-    this.events.on('resume', () => this.cameras.main.fadeIn(180, 26, 18, 8));
+    this.events.on('resume', () => {
+      this.cameras.main.fadeIn(180, 26, 18, 8);
+      audio.playBgm('bgm_level');
+    });
   }
 
   // =====================================================================
@@ -729,7 +740,7 @@ export default class LevelScene extends Phaser.Scene {
         // Pantulan kecil supaya terasa enak dan pemain tidak menempel.
         pl.body.velocity.y = -PHYSICS.stompBounce;
         pl.isJumping = false;
-        audio.play('land');
+        audio.play('land', { rate: 1.6, volume: 0.32, gap: 0.05 });
       } else {
         this.killPlayer('monster');
       }

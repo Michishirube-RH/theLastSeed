@@ -18,6 +18,11 @@ export default class MenuScene extends Phaser.Scene {
     this.starting = false;
     this.creditsBox = null;
 
+    // Musik menu (ambient). Kalau buffer belum siap karena pemain belum
+    // menyentuh apa pun, playBgm() menyimpannya dan memulainya otomatis
+    // setelah decode selesai — jadi menu tidak hening selamanya.
+    audio.playBgm('bgm_calm');
+
     this.cameras.main.setBackgroundColor(COLORS.skyTop);
 
     // Latar: langit stage 1, diskalakan SERAGAM (x dan y sama) lalu diulang
@@ -94,7 +99,7 @@ export default class MenuScene extends Phaser.Scene {
     // Petunjuk kontrol: dulu 12px alpha 0.6 dan tidak menyebut tombol R
     // (ulang level) yang sebenarnya aktif di dalam game.
     this.add
-      .text(GAME_W / 2, GAME_H - 28, 'A D / Panah = jalan  •  Spasi = lompat  •  R = ulang  •  F = layar penuh', {
+      .text(GAME_W / 2, GAME_H - 28, 'A D / Panah = jalan  •  Spasi = lompat  •  R = ulang  •  F = layar penuh  •  M = suara', {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#ffeedd',
@@ -163,7 +168,7 @@ export default class MenuScene extends Phaser.Scene {
     });
     c.on('pointerdown', () => {
       audio.unlock();
-      audio.play('jump');
+      audio.play('click');
       onClick();
     });
 
@@ -192,7 +197,8 @@ export default class MenuScene extends Phaser.Scene {
           'Karakter Araksa & Kakek: aset tim Tunas',
           'Latar: aset tim Tunas',
           'Potret Araksa: placeholder, digambar lewat kode',
-          'Audio: prosedural (WebAudio)',
+          'Musik: Tallbeard Studios / Abstraction — CC0 1.0',
+          'Efek suara: sumber belum terdokumentasi (TODO)',
           '',
           'Tidak ada aset hasil generative AI.',
           'Detail lengkap: CREDITS.md',

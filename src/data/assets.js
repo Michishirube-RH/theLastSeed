@@ -219,6 +219,42 @@ export const MUSH_ANIMS = {
 };
 
 /**
+ * File AUDIO yang BENAR-BENAR ada.
+ *
+ * Semua URL ditulis literal (bukan lewat helper) karena satu nama file
+ * mengandung spasi — `Sketchbook 2025-12-11_VERSE.ogg`. Kalau memakai helper
+ * berbasis template string, karakter spasi bisa ter-encode ganda dan Vite
+ * gagal menemukan filenya.
+ *
+ * Dengan vite-plugin-singlefile + assetsInlineLimit 100 MB, semua file ini
+ * di-inline jadi data URI, jadi build tetap berbunyi walau dibuka lewat
+ * file:// (tidak ada permintaan jaringan sama sekali).
+ *
+ * Kredit lengkap ada di CREDITS.md. Ringkasnya:
+ *   - 2 track musik : Tallbeard Studios / Abstraction — CC0 1.0
+ *   - 6 efek suara  : [TODO] sumber belum terdokumentasi
+ */
+export const SOUNDS = {
+  // --- Efek suara (assets/sound/sounds/) ---
+  jump: new URL('../../assets/sound/sounds/jump.wav', import.meta.url).href,
+  land: new URL('../../assets/sound/sounds/explosion.wav', import.meta.url).href,
+  death: new URL('../../assets/sound/sounds/hurt.wav', import.meta.url).href,
+  sacrifice: new URL('../../assets/sound/sounds/explosion.wav', import.meta.url).href,
+  grow: new URL('../../assets/sound/sounds/power_up.wav', import.meta.url).href,
+  click: new URL('../../assets/sound/sounds/tap.wav', import.meta.url).href,
+  coin: new URL('../../assets/sound/sounds/coin.wav', import.meta.url).href,
+
+  // --- Musik latar (loop) ---
+  // Ceria/bersemangat: dipakai di level, jembatan, dan ending.
+  bgm_level: new URL('../../assets/sound/music/time_for_adventure.mp3', import.meta.url).href,
+  // Ambient/tenang: dipakai di menu, cerita, Kakek, dan layar pilihan.
+  bgm_calm: new URL(
+    '../../assets/sound/backsound/Sketchbook 2025-12-11_VERSE.ogg',
+    import.meta.url
+  ).href,
+};
+
+/**
  * Slot yang BELUM punya file. BootScene menggambar placeholder-nya
  * memakai Phaser Graphics, lalu didaftarkan sebagai texture.
  *

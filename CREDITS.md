@@ -9,6 +9,10 @@ Gamitech Game Jam 2026
 
 - **Tidak ada aset hasil generative AI** di dalam game ini. Tidak ada gambar,
   model 3D, musik, maupun SFX yang dibuat oleh generator AI.
+  - Musik: halaman sumber paket mencantumkan penanda "No generative AI was used".
+  - Efek suara: **asal-usul belum terdokumentasi** — lihat `[TODO]` di bagian
+    **Audio → Efek suara (SFX)**. Pernyataan ini berlaku selama berkas tersebut
+    bukan hasil generator AI; mohon dipastikan sebelum submission.
 - AI hanya dipakai sebagai alat bantu **coding dan debugging** (sesuai aturan
   kompetisi).
 - Seluruh teks cerita ditulis untuk keperluan game ini. Panitia menyatakan
@@ -150,12 +154,68 @@ Cara menggantinya dengan aset asli dijelaskan di `NOTES.md`.
 
 ## Audio
 
-Semua suara dihasilkan **secara prosedural** memakai osilator WebAudio API
-di `src/ui/AudioManager.js`. Tidak ada file audio eksternal.
+### Musik latar (BGM)
 
-Slot yang disiapkan: `jump`, `land`, `death`, `sacrifice`, `grow`, `bgm_calm`.
-Kalau nanti file audio asli ditambahkan, `AudioManager.register()` akan
-memakainya otomatis, dan file itu **wajib dicantumkan kreditnya di sini**.
+| Judul | Berkas | Dipakai di |
+|---|---|---|
+| *Time for Adventure* | `assets/sound/music/time_for_adventure.mp3` | Level, susun jembatan, ending |
+| *Sketchbook 2025-12-11 (Verse)* | `assets/sound/backsound/Sketchbook 2025-12-11_VERSE.ogg` | Menu, cerita, Kakek, layar pilihan |
+
+- **Pembuat:** Abstraction (Benjamin Burnes) / Tallbeard Studios
+- **Paket:** *[Music Assets] FREE Music Loop Bundle*
+- **Sumber:** https://tallbeard.itch.io/music-loop-bundle
+- **Situs pembuat:** https://abstractionmusic.com/
+- **Lisensi:** CC0 1.0 (Public Domain) — https://creativecommons.org/publicdomain/zero/1.0/
+
+Pembuatnya **meminta** (tidak mewajibkan) kredit dengan nama artis "Abstraction"
+disertai tautan ke halaman paket atau situs pribadinya. Permintaan itu dipenuhi di
+sini dan di layar KREDIT dalam game. Halaman paket juga mencantumkan penanda
+**"No generative AI was used"**.
+
+Catatan teknis: berkas OGG di atas sambungan loop-nya kasar (selisih gelombang
+0,33 — terdengar seperti "klik" tiap 21 detik). Saat dimuat, `AudioManager`
+membuat versi loop baru dengan crossfade 0,5 detik di titik sambung, sehingga
+tidak ada bunyi "klik" sama sekali. Isi berkas asli tidak diubah.
+
+### Efek suara (SFX)
+
+| Slot | Berkas | Dipakai untuk |
+|---|---|---|
+| `jump` | `assets/sound/sounds/jump.wav` | Pemain melompat |
+| `land` | `assets/sound/sounds/explosion.wav` | Pemain mendarat, menginjak monster, memasang papan jembatan |
+| `death` | `assets/sound/sounds/hurt.wav` | Pemain mati |
+| `sacrifice` | `assets/sound/sounds/explosion.wav` | Tunas dikorbankan |
+| `grow` | `assets/sound/sounds/power_up.wav` | Tunas diselamatkan, jembatan selesai, pohon ending tumbuh |
+| `click` | `assets/sound/sounds/tap.wav` | Tombol menu & kartu pilihan |
+| `coin` | `assets/sound/sounds/coin.wav` | Konfirmasi pilihan pengorbanan |
+
+> **[TODO — WAJIB DILENGKAPI SEBELUM SUBMIT]**
+>
+> Asal-usul keenam berkas WAV di atas **belum terdokumentasi**. Berkas ini
+> disediakan oleh tim dan belum bisa dipastikan sumber maupun lisensinya.
+>
+> Yang perlu diisi: nama paket, pembuat, tautan sumber, dan jenis lisensi
+> (mis. CC0 1.0, CC-BY 4.0, atau lisensi komersial).
+>
+> Catatan: `explosion.wav` dipakai untuk dua slot (`land` dan `sacrifice`).
+> Pada slot `land` file ini diputar 1,9–2,4x lebih cepat dengan volume
+> dikurangi, sehingga terdengar seperti hentakan, bukan ledakan.
+>
+> Kalau sumbernya ternyata tidak bisa dipastikan, ganti dengan paket CC0 yang
+> jelas — mis. **Kenney** (https://kenney.nl/assets/category:Audio) yang
+> seluruh paketnya CC0 1.0.
+
+### Suara cadangan (bukan aset)
+
+`AudioManager` menyediakan bunyi cadangan berbasis osilator WebAudio untuk
+berjaga-jaga kalau ada berkas yang gagal dimuat. Ini **bukan aset pihak ketiga**
+dan tidak perlu dikreditkan — semuanya kode di `src/ui/AudioManager.js`.
+Pada build normal, semua sembilan slot memakai berkas audio asli.
+
+### Kontrol audio
+
+Tombol **M** mematikan/menyalakan seluruh suara. Pilihan disimpan di
+`localStorage` (`tunas.muted`), jadi tetap berlaku setelah halaman dimuat ulang.
 
 ---
 

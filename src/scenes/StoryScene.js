@@ -25,6 +25,9 @@ export default class StoryScene extends Phaser.Scene {
   }
 
   create() {
+    // Musik ambient untuk adegan cerita.
+    audio.playBgm('bgm_calm');
+
     // Kalau Story dijalankan sendirian (intro dari menu), tidak ada scene lain
     // di belakangnya — tanpa latar, layar jadi cokelat kosong. Kalau Story
     // menumpang di atas Level yang di-pause, latar level dibiarkan terlihat.

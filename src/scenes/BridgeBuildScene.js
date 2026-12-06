@@ -35,6 +35,10 @@ export default class BridgeBuildScene extends Phaser.Scene {
   }
 
   create() {
+    // Musik gameplay yang sama dengan level di belakangnya — idempoten, jadi
+    // tidak diulang dari awal saat popup ini dibuka.
+    audio.playBgm('bgm_level');
+
     const accent = this.kind === 'A' ? COLORS.tunasA : COLORS.tunasB;
     const accentHex = `#${accent.toString(16).padStart(6, '0')}`;
 
@@ -263,7 +267,7 @@ export default class BridgeBuildScene extends Phaser.Scene {
     slot.gfx.clear();
     this.drawDashedRect(slot.gfx, slot.x - slot.w / 2, slot.y - slot.h / 2, slot.w, slot.h, COLORS.tunasA);
 
-    audio.play('land');
+    audio.play('land', { rate: 1.5, volume: 0.3, gap: 0.04 });
     this.filled++;
     this.progressText.setText(`${this.filled} / ${this.slotCount} papan terpasang`);
 

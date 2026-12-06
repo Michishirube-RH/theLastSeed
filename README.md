@@ -85,7 +85,7 @@ Zip siap kumpul: `TUNAS.zip` (berisi `index.html`, `NOTES.md`, `CREDITS.md`).
 | Perintah | Yang diperiksa | Butuh dev server? |
 |---|---|---|
 | `node validate-levels.mjs` | Semua level bisa diselesaikan, tidak ada duri di titik spawn, dan **semua papan bisa dipijak** (BFS sadar head-bonk) | Tidak |
-| `node verify.mjs` | 54 cek: boot, tileset, sprite, 10 level, fisika, UI, menu, kanvas jembatan, ending (MC tidak tertutup pohon) | **Ya** (port 5175) |
+| `node verify.mjs` | 63 cek: boot, tileset, sprite, 10 level, fisika, UI, menu, kanvas jembatan, ending (MC tidak tertutup pohon), audio (9 slot, loop BGM, tombol M) | **Ya** (port 5175) |
 | `node botplay.mjs` | Bot keyboard memainkan 15 sesi (semua level & tunas) | **Ya** (port 5175) |
 
 Contoh menjalankan satu level saja (PowerShell):
@@ -122,7 +122,7 @@ Hasil yang diharapkan:
 │  ├─ data/
 │  │  ├─ levels.js          # grid 10 level (32×18), spawn, goal, duri
 │  │  ├─ tileset.js         # katalog tile Kenney + kredit aset
-│  │  ├─ assets.js          # daftar gambar & crop
+│  │  ├─ assets.js          # daftar gambar, crop, & audio (SOUNDS)
 │  │  └─ story.js           # teks cerita
 │  ├─ objects/              # Player, Hazard, Bridge, platform, Companion
 │  ├─ scenes/               # Boot, Menu, Level, Story, Kakek, BridgeBuild, Choice, Ending
@@ -132,6 +132,7 @@ Hasil yang diharapkan:
 │  ├─ npc/                  # karakter Kakek (3 frame idle 32x32)
 │  ├─ monsters/             # mushroom/ (sprite monster, dipotong saat boot)
 │  ├─ kenney/               # tileset sumber Kenney (CC0)
+│  ├─ sound/                # musik (music/, backsound/) & SFX (sounds/) — lihat CREDITS.md
 │  ├─ background/           # latar lama: stage-1/, stage-3/ (tidak dipakai)
 │  └─ characters/           # aksara: araksa/, tiny-rpg/ (tidak dipakai)
 ├─ dist/index.html          # hasil build (tidak di-commit)
@@ -178,3 +179,5 @@ node validate-levels.mjs
 | `Executable doesn't exist` (Playwright) | Belum install browser: `npx playwright install chromium` |
 | Perubahan level tidak terlihat | Build belum diperbarui: `npm run build`, lalu buka ulang `dist/index.html` |
 | Suara tidak keluar | Browser memblokir audio sebelum interaksi pertama; klik/tekan tombol dulu |
+| Suara tetap tidak keluar | Mungkin sedang bisu — tekan **M**, atau cek `localStorage` kunci `tunas.muted` |
+| Musik putus/berhenti saat tab tidak aktif | Normal pada sebagian browser; musik di-loop lewat WebAudio, bukan `<audio>`, jadi tidak ikut di-throttle |
