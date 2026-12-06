@@ -84,8 +84,8 @@ Zip siap kumpul: `TUNAS.zip` (berisi `index.html`, `NOTES.md`, `CREDITS.md`).
 
 | Perintah | Yang diperiksa | Butuh dev server? |
 |---|---|---|
-| `node validate-levels.mjs` | Semua level bisa diselesaikan + tidak ada duri di titik spawn | Tidak |
-| `node verify.mjs` | 41 cek: boot, tileset, sprite, 10 level, fisika, UI, menu, kanvas jembatan | **Ya** (port 5175) |
+| `node validate-levels.mjs` | Semua level bisa diselesaikan, tidak ada duri di titik spawn, dan **semua papan bisa dipijak** (BFS sadar head-bonk) | Tidak |
+| `node verify.mjs` | 48 cek: boot, tileset, sprite, 10 level, fisika, UI, menu, kanvas jembatan | **Ya** (port 5175) |
 | `node botplay.mjs` | Bot keyboard memainkan 15 sesi (semua level & tunas) | **Ya** (port 5175) |
 
 Contoh menjalankan satu level saja (PowerShell):
@@ -102,8 +102,8 @@ $env:TRACE='1'; $env:ONLY='1-2'; node botplay.mjs
 
 Hasil yang diharapkan:
 
-- `validate-levels.mjs` → `✅ SEMUA LAYAR LOLOS`
-- `verify.mjs` → `PASS 41  FAIL 0  ERR 0`
+- `validate-levels.mjs` → `✅ SEMUA LAYAR LOLOS` dan `✅ Semua N permukaan pijak bisa dijangkau dari spawn`
+- `verify.mjs` → `PASS 48  FAIL 0  ERR 0`
 - `botplay.mjs` → semua baris `LOLOS`, `ERRORS: 0`
 
 `verify.mjs` juga menulis ringkasan ke `verify-result.json`.
@@ -130,9 +130,10 @@ Hasil yang diharapkan:
 ├─ assets/                  # SEMUA aset di satu tempat
 │  ├─ game/                 # file yang di-import build (gambar + araksa/)
 │  ├─ npc/                  # karakter Kakek (3 frame idle 32x32)
+│  ├─ monsters/             # mushroom/ (sprite monster, dipotong saat boot)
 │  ├─ kenney/               # tileset sumber Kenney (CC0)
-│  ├─ background/           # latar lama: stage-1/, stage-3/
-│  └─ characters/           # aksara: araksa/, tiny-rpg/
+│  ├─ background/           # latar lama: stage-1/, stage-3/ (tidak dipakai)
+│  └─ characters/           # aksara: araksa/, tiny-rpg/ (tidak dipakai)
 ├─ dist/index.html          # hasil build (tidak di-commit)
 ├─ TUNAS.zip                # paket build siap kumpul
 ├─ validate-levels.mjs

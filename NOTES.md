@@ -415,16 +415,19 @@ level tetap enak dimainkan (tidak menuntut lompatan sempurna):
 
 | Layar | Ide utama | Rintangan yang dipakai | Jalur ganda |
 |---|---|---|---|
-| 1-1 | Tanah datar untuk mengajarkan jalan & lompat | **1 monster** (setelah Kakek) | Tidak |
-| 1-2 | **Panjat sawah terbuka**: naik 4 tingkat lalu turun ke goal | 7 papan bertingkat, 2 duri, **1 monster** | **Ya** (jalur bawah) |
-| 1-3 | Lompatan lebih jauh, ritme tiga platform | Platform kayu, 1 duri, **1 monster** | Tidak |
-| 2-1 | Mendaki tiga tingkat; duri menghukum jatuh | Platform kayu bertingkat, 3 duri, **2 monster** | Tidak |
+| 1-1 | Tanah datar untuk mengajarkan jalan & lompat | 13 papan bertangga, **1 monster** (setelah Kakek) | Tidak |
+| 1-2 | **Panjat sawah terbuka**: naik 4 tingkat lalu turun ke goal | 2 papan, 3 duri, **1 monster** | **Ya** (jalur bawah) |
+| 1-3 | Lompatan lebih jauh, ritme tiga platform | 14 papan bertangga, 1 duri, **1 monster** | Tidak |
+| 2-1 | Mendaki tiga tingkat; duri menghukum jatuh | 7 papan bertingkat, 3 duri, **2 monster** | Tidak |
 | 2-2 | **Jurang mustahil** — pengorbanan dipaksa | Jurang 18 tile (tanpa platform), tanpa monster | Tidak |
-| 2-3 | Menyeberang lewat peti yang runtuh | Peti runtuh ×2, tanpa tanah di tengah, **2 monster** | Tidak |
-| 3-1 | Dua jalur: lompat tinggi vs jalur bawah | Platform kayu, pilar, papan bergerak, **2 monster** | **Ya** |
-| 3-2 | Tangga naik bertingkat dengan duri di lantai | 5 platform bertingkat, 3 duri, **2 monster** | **Ya** |
-| 3-3 | Kombinasi peti runtuh + papan bergerak | Peti runtuh ×2, papan bergerak, **2 monster** | **Ya** |
-| 3-4 | Menuju titik pembusukan (ending) | Peti runtuh, 2 platform, papan bergerak, **1 monster** | **Ya** |
+| 2-3 | Menyeberang lewat peti yang runtuh | 4 papan, peti runtuh ×2, tanpa tanah di tengah, **2 monster** | Tidak |
+| 3-1 | Dua jalur: lompat tinggi vs jalur bawah | 15 papan, pilar, papan bergerak, **2 monster** | **Ya** |
+| 3-2 | Tangga naik bertingkat dengan duri di lantai | 5 papan bertingkat, 3 duri, **2 monster** | **Ya** |
+| 3-3 | Kombinasi peti runtuh + papan bergerak | 6 papan, peti runtuh ×2, papan bergerak, **2 monster** | **Ya** |
+| 3-4 | Menuju titik pembusukan (ending) | 5 papan, peti runtuh, papan bergerak, **1 monster** | **Ya** |
+
+Jumlah papan di tabel ini hanya yang **bisa dipijak**. Papan bertangga itulah
+yang membuat layar tidak terasa kosong tanpa mengubah jalur tempur.
 
 Catatan: 2-3 dan seluruh stage 3 dimainkan **setelah** pengorbanan, jadi celah
 di sana dibatasi ≤ 3 tile supaya Tunas B (lompat paling rendah) tetap bisa
@@ -438,20 +441,27 @@ dimainkan diisi ulang (2-2 **tidak** disentuh, lihat catatan di bawah).
 
 Kepadatan dihitung sebagai `jumlah sel #/=/− ÷ (32 × 18)`:
 
-| Layar | Sebelum | Sesudah | Sel ditambah |
-|---|---|---|---|
-| 1-1 | 11,1% | **17,2%** | +35 |
-| 1-2 | 7,8% | **12,7%** | +28 |
-| 1-3 | 5,4% | **11,6%** | +36 |
-| 2-1 | 13,9% | **19,4%** | +32 |
-| 2-2 | 4,9% | **4,9%** | 0 (sengaja) |
-| 2-3 | 8,0% | **15,6%** | +44 |
-| 3-1 | 10,6% | **16,0%** | +31 |
-| 3-2 | 14,6% | **18,8%** | +24 |
-| 3-3 | 8,7% | **14,1%** | +31 |
-| 3-4 | 5,9% | **11,5%** | +32 |
+| Layar | Sebelum | Padat pertama | **Sekarang** | Sel ditambah |
+|---|---|---|---|---|
+| 1-1 | 11,1% | 17,2% | **20,1%** | +52 |
+| 1-2 | 7,8% | 12,7% | **9,2%** | +8 |
+| 1-3 | 5,4% | 11,6% | **13,0%** | +44 |
+| 2-1 | 13,9% | 19,4% | **16,0%** | +12 |
+| 2-2 | 4,9% | 4,9% | **4,9%** | 0 (sengaja) |
+| 2-3 | 8,0% | 15,6% | **10,8%** | +16 |
+| 3-1 | 10,6% | 16,0% | **18,9%** | +48 |
+| 3-2 | 14,6% | 18,8% | **14,6%** | 0 |
+| 3-3 | 8,7% | 14,1% | **10,8%** | +12 |
+| 3-4 | 5,9% | 11,5% | **8,0%** | +12 |
 
-Rata-rata naik dari 9,0% ke 15,4% (tanpa 2-2: 9,6% → 15,2%).
+Rata-rata naik dari 9,1% ke 12,6% (tanpa 2-2: 9,5% → 13,5%).
+
+> **Kenapa "Padat pertama" lebih tinggi dari "Sekarang"?** Angka 15,4% itu
+> menipu: 45 papan di 5 layar ternyata **tidak bisa dipijak sama sekali**
+> (lihat bagian berikutnya). Yang dihitung sekarang hanya papan yang benar-benar
+> terjangkau. Jumlah tile yang **bisa dipijak** justru naik: 678 → 727 (+49).
+> Kepadatan yang lebih rendah dengan papan yang bisa dipijak lebih baik daripada
+> kepadatan tinggi berisi hiasan mengambang.
 
 **2-2 tetap 4,9%.** Layar itu adalah jurang pengorbanan: pemain **harus** jatuh.
 Menambah papan di sana akan memberi jalan menyeberang dan membatalkan inti
@@ -488,6 +498,14 @@ Bentuk yang dipakai karena itu adalah **tangga diagonal**: tiap undakan naik
 2 baris (60 px < 112 px, jadi terjangkau) dan bergeser tepat selebar papan
 (4 kolom), sehingga tidak ada kolom yang bertumpuk antar undakan.
 
+> Derivation di atas menjelaskan **kenapa** papan bertumpuk harus dihindari,
+> tapi batas "≥ 6 baris" ternyata terlalu longgar untuk pemain, bukan untuk
+> lompatan. Yang menentukan bukan hanya kepala membentur papan, tapi apakah
+> **monster setinggi 42 px masih bisa dilompati**. Papan 3 baris di atas
+> permukaan (`rS−3`) menyisakan 91 px — cukup. Papan `rS−2` hanya 61 px, dan
+> itu sudah membuat pemain terjebak di depan monster. Batas yang benar-benar
+> dipakai ada di tabel aturan di bawah.
+
 Batas lain yang dipegang:
 
 - tidak menimpa tile lama (jalur lama utuh 100%);
@@ -499,6 +517,48 @@ Batas lain yang dipegang:
 - celah ≥ 1 kolom dari papan lain di baris yang sama, supaya papan tidak
   menyatu jadi satu platform panjang yang mengubah bentuk level.
 
+#### Cacat yang baru ketahuan: 45 papan tidak bisa dipijak
+
+Revisi padat pertama **lolos semua uji yang ada saat itu** — `validate-levels`
+PASS, `verify.mjs` 48/48, `botplay` 15/15 — tapi tetap cacat. Penyebabnya
+validator lama mengabaikan **tinggi badan pemain**: ia menganggap papan bisa
+dipijak asal selisih barisnya di bawah batas lompatan.
+
+Kenyataannya papan di baris 3–10 dengan tanah di baris 16 mustahil dijangkau
+karena tidak ada undakan perantara. Hasil audit dengan model sadar head-bonk:
+
+| Layar | Papan tak terjangkau | Tile |
+|---|---|---|
+| 1-1 | 9 dari 9 | 28 |
+| 1-3 | 12 dari 12 | 41 |
+| 2-3 | 10 dari 10 | 38 |
+| 3-2 | 6 dari 6 | 22 |
+| 3-4 | 8 dari 8 | 30 |
+
+Papan itu memakai tile yang **sama** dengan platform asli, jadi pemain
+menganggapnya bisa dipijak dan mencoba melompatinya berulang kali tanpa tahu
+sebabnya. Itu lebih buruk daripada layar kosong: kepadatan tinggi yang berbohong.
+
+Perbaikannya bukan menambah papan sampai angkanya naik, tapi **membangun ulang
+dari baseline `62afc6a`** yang sudah terbukti 0 papan tak terjangkau, lalu
+menambah papan satu per satu dengan syarat: sesudah ditambahkan, tidak ada
+papan yang jadi tak terjangkau dan jalur goal tetap terbuka. Jadi setiap papan
+yang ada sekarang **dijamin bisa dipijak berdasarkan konstruksi**, bukan klaim.
+
+Alat yang dipakai ada di `validate-levels.mjs` (`reachableSet`): BFS atas
+permukaan pijak, memakai fisika asli (`gravity 1400`, `dt 1/60`) dan ketiga
+set `STATS`. Dua koreksi dibanding validator lama:
+
+1. Titik lompat harus kolom yang tidak terhalang papan di atasnya
+   (baris `rS−5 .. rS−1`) — kalau terhalang, kepala membentur.
+2. Pemain boleh **berjalan di sepanjang permukaan lalu melompat dari kolom mana
+   pun**, bukan hanya dari ujungnya. Model yang hanya mencoba ujung membuat
+   papan yang sebenarnya terjangkau terlihat mustahil (alarm palsu).
+
+Alat itu diverifikasi dengan menjalankannya pada baseline `62afc6a`: hasilnya
+0 papan tak terjangkau di semua layar. Jadi kerusakannya memang regresi, bukan
+model yang terlalu ketat.
+
 #### Jebakan yang sempat terjadi: "Lompat penuh — hanya 9px"
 
 Versi padat pertama **lolos validator dan 14/15 sesi bot**, tapi
@@ -507,11 +567,40 @@ Versi padat pertama **lolos validator dan 14/15 sesi bot**, tapi
 pertama dari titik spawn. Pemain melompat, kepalanya membentur papan, dan
 lompatannya terpotong.
 
-Perbaikannya bukan melonggarkan uji, tapi memindahkan papan: semua papan
-tambahan di baris 11–15 dipindahkan ke baris ≤ 10 (bukan dibuang), sehingga
-kepadatan tetap dan kepala pemain tidak pernah membentur apa pun dari tanah.
+Kegagalan ini **berulang berkali-kali** selama perbaikan keterjangkauan, dan
+tiap kali penyebabnya sama: papan rendah menjadi langit-langit. Angka yang
+sempat terukur: lompatan 0 px (papan baris 14), 61 px (baris 13), 9 px
+(baris 12 di koridor spawn). Botplay juga menangkapnya dari sisi lain —
+165 kematian di 7 sesi, karena monster setinggi 42 px tidak bisa dilompati
+saat ruang kepala tinggal 45–75 px.
+
+Aturan yang akhirnya ditegakkan, semuanya berasal dari kegagalan nyata:
+
+| Aturan | Alasan |
+|---|---|
+| Papan baru hanya di baris 4–13 | Baris 14–15 menyisakan 45–61 px ruang kepala, tidak cukup melompati monster |
+| ≥ 3 baris di atas permukaan pijak | Baris `rS−2` menyisakan 61 px; `rS−3` menyisakan 91 px |
+| Tidak menumpuk 1–3 baris di atas papan lama | Papan lama itu ikut jadi tak terjangkau (kepala membentur papan baru) |
+| Tidak di kolom duri ± 2 | Pemain harus **melompati** duri, bukan merunduk di bawah papan |
+| Koridor spawn (`spawn−2 .. spawn+12`) bebas papan di baris ≥ 12 | `verify.mjs` menguji lompatan penuh di sini; pemain juga butuh ruang untuk monster pertama |
+| Celah ≥ 1 kolom dari papan lain di baris sama | Supaya tidak menyatu jadi dinding/langit-langit panjang |
+
 Pelajaran: **"lolos bot" belum cukup** — bot bisa kebetulan tidak melompat di
-titik yang salah, sementara pemain manusia akan melakukannya.
+titik yang salah, sementara pemain manusia akan melakukannya. Dan **"lolos
+validator" juga belum cukup** kalau validatornya tidak memodelkan tinggi badan
+pemain.
+
+#### Hasil akhir perbaikan
+
+| Uji | Hasil |
+|---|---|
+| `validate-levels.mjs` | PASS — 160 permukaan pijak, **semua** terjangkau dari spawn |
+| `verify.mjs` | 48 PASS / 0 FAIL / 0 ERR |
+| `botplay.mjs` | **15/15 sesi lolos**, 9 kematian total |
+
+3-2 tidak mendapat papan baru: duri di kolom 8/16/24 memblokir semua kandidat
+yang sah, dan memaksakan papan di sana justru membuat bot gagal. Layar itu
+sudah 14,6% — di atas rata-rata — jadi dibiarkan apa adanya.
 
 ### Dekorasi panggung dari tile Kenney
 
@@ -614,8 +703,10 @@ Beberapa bug hanya kelihatan dari tangkapan layar atau dari bot, bukan dari kode
 | Bot gagal 3-3 (17 kematian di kolom 26) setelah monster diperbesar | Monster c27 terlalu dekat titik pendaratan dari papan bergerak | Digeser ke c28; diverifikasi dengan membandingkan kematian bot dengan vs tanpa monster |
 | Monster penjaga `range: 1` berkedip kiri-kanan | `step()` membalik arah tiap frame karena `minX == maxX` | Ditandai `guarding` → animasi `mush_idle` dan kecepatan 0 |
 | `finishSequence()` error `Cannot read properties of undefined (reading 'fadeOut')` di skrip uji | Scene `Kakek` sudah "aktif" tapi `create()` belum selesai, jadi `cameras.main` belum ada | Skrip uji mengecek `s.box && s.cameras.main && !s.done` sebelum memanggil |
-| Layar terasa **kosong**, langit terlalu luas | Desain awal hanya menaruh papan yang benar-benar dipakai; sisanya ruang kosong | Kepadatan dinaikkan ke 11–19% per layar (lihat tabel di atas). 2-2 sengaja tetap 4,9% |
-| Uji `verify.mjs` gagal: **"Lompat penuh — hanya 9px"** | Papan tambahan di baris 13 di atas tanah, tepat di jalur lari pertama dari spawn — kepala pemain membentur papan sehingga lompatannya terpotong | Papan tambahan di baris 11–15 dipindahkan ke baris ≤ 10 (bukan dibuang), jadi kepadatan tetap dan kepala pemain tidak pernah membentur dari tanah |
+| Layar terasa **kosong**, langit terlalu luas | Desain awal hanya menaruh papan yang benar-benar dipakai; sisanya ruang kosong | Kepadatan dinaikkan ke 8–20% per layar (lihat tabel di atas). 2-2 sengaja tetap 4,9% |
+| **45 papan tidak bisa dipijak** di 1-1, 1-3, 2-3, 3-2, 3-4 | Validator lama mengabaikan tinggi badan pemain, jadi papan mustahil tetap "lolos". Papan itu memakai tile yang sama dengan platform asli, sehingga pemain mencoba melompatinya berkali-kali | `validate-levels.mjs` diberi BFS sadar head-bonk; layout dibangun ulang dari baseline `62afc6a` dan tiap papan diuji ulang sebelum diterima |
+| Uji `verify.mjs` gagal: **"Lompat penuh — hanya 9px"** | Papan tambahan di baris 13 di atas tanah, tepat di jalur lari pertama dari spawn — kepala pemain membentur papan sehingga lompatannya terpotong | Papan baru dibatasi baris 4–13 dan koridor `spawn−2 .. spawn+12` dibebaskan dari papan baris ≥ 12 |
+| Botplay: **165 kematian di 7 sesi** | Papan rendah jadi langit-langit: ruang kepala 45–75 px, monster setinggi 42 px tidak bisa dilompati | Papan baru minimal 3 baris di atas permukaan pijak (91 px) dan tidak boleh di atas kolom duri |
 | Bot 1-2 gagal (8 kematian di kolom 23) | Papan baru di atas **jurang**: perencana lompat bot memilihnya sebagai target lalu melompat ke arah yang salah | Papan baru di atas kolom jurang dibatasi baris ≤ 10, jadi di luar jangkauan rencana lompat bot |
 | Papan baru menyatu jadi satu platform panjang | Dua papan ditempatkan berdempetan di baris yang sama | Wajib celah ≥ 1 kolom dari papan lain di baris yang sama |
 
