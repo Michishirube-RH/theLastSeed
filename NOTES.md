@@ -121,6 +121,20 @@ bukan sekadar ganti sprite.
 `Bridge` membuat `Zone` dengan static body setinggi 16 px yang permukaan
 atasnya **tepat** di `GROUND_Y`, supaya pemain tidak tersandung saat menyeberang.
 
+Visualnya disusun di `<canvas>` (bukan tumpukan sprite): papan kayu tile 62/63
+digambar berdampingan selebar jurang, ditambah garis sambungan antar papan,
+paku, tebal papan, tiang penyangga, tiang ujung, dan rail warna tunas. Hasil
+canvas didaftarkan sebagai satu tekstur `bridge_<lebar>_<warna>` (mis.
+`bridge_540_2f6b2f`), lalu dipasang sebagai satu `Image`.
+
+Animasi "dibangun" memakai `setCrop` yang dibuka dari kiri ke kanan (680 ms)
+plus garis terang di ujung depan — jadi terlihat papan terpasang bertahap,
+bukan fade-in serentak seperti versi lama. Tekstur dibuang di
+`destroyBridge()` supaya tidak menumpuk saat level diulang.
+
+Versi lama memakai `c_kayu3` (crop `kayu3.png`) yang ternyata gambar
+**tumpukan log**, bukan papan — hasilnya terlihat seperti onggokan kayu.
+
 ### 9. NPC Kakek memakai aset `assets/npc/`
 Kakek di level 1-1 tidak lagi placeholder kotak abu-abu. Tiga file 32×32
 (`pixel frame 1..3.png`) digabung `BootScene.makeNpcSheet()` menjadi
