@@ -83,7 +83,7 @@ Zip siap kumpul: `TUNAS.zip` (berisi `index.html`, `NOTES.md`, `CREDITS.md`).
 | Perintah | Yang diperiksa | Butuh dev server? |
 |---|---|---|
 | `node validate-levels.mjs` | Semua level bisa diselesaikan + tidak ada duri di titik spawn | Tidak |
-| `node verify.mjs` | 35 cek: boot, tileset, sprite, 10 level, fisika, UI | **Ya** (port 5175) |
+| `node verify.mjs` | 36 cek: boot, tileset, sprite, 10 level, fisika, UI | **Ya** (port 5175) |
 | `node botplay.mjs` | Bot keyboard memainkan 15 sesi (semua level & tunas) | **Ya** (port 5175) |
 
 Contoh menjalankan satu level saja (PowerShell):
@@ -101,7 +101,7 @@ $env:TRACE='1'; $env:ONLY='1-2'; node botplay.mjs
 Hasil yang diharapkan:
 
 - `validate-levels.mjs` → `✅ SEMUA LAYAR LOLOS`
-- `verify.mjs` → `PASS 35  FAIL 0  ERR 0`
+- `verify.mjs` → `PASS 36  FAIL 0  ERR 0`
 - `botplay.mjs` → semua baris `LOLOS`, `ERRORS: 0`
 
 `verify.mjs` juga menulis ringkasan ke `verify-result.json`.
@@ -125,10 +125,12 @@ Hasil yang diharapkan:
 │  ├─ objects/              # Player, Hazard, Bridge, platform, Companion
 │  ├─ scenes/               # Boot, Menu, Level, Story, Kakek, Choice, Ending
 │  └─ ui/                   # DialogueBox, WitherBar, AudioManager
-├─ kenney/                  # tileset sumber (CC0)
-├─ mc/                      # sprite karakter
-├─ background stage 1/      # aset latar lama (masih dipakai stage lain)
-├─ background stage 3/
+├─ assets/                  # SEMUA aset di satu tempat
+│  ├─ game/                 # file yang di-import build (gambar + araksa/)
+│  ├─ npc/                  # karakter Kakek (3 frame idle 32x32)
+│  ├─ kenney/               # tileset sumber Kenney (CC0)
+│  ├─ background/           # latar lama: stage-1/, stage-3/
+│  └─ characters/           # aksara: araksa/, tiny-rpg/
 ├─ dist/index.html          # hasil build (tidak di-commit)
 ├─ TUNAS.zip                # paket build siap kumpul
 ├─ validate-levels.mjs

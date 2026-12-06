@@ -5,7 +5,7 @@ import { GAME_W, GAME_H, COLORS, DEPTH } from '../config.js';
  * DialogueBox — kotak dialog bawah layar dengan potret.
  *
  * Potret memakai tekstur `tex_araksa_portrait` (placeholder Graphics dari
- * BootScene). Folder mc/Visual novel/ SENGAJA tidak dipakai sebelum lisensi
+ * BootScene). Folder assets/characters/araksa/Visual novel/ SENGAJA tidak dipakai sebelum lisensi
  * non-AI-nya dipastikan.
  *
  * Pemakaian:

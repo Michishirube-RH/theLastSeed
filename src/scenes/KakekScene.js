@@ -37,7 +37,7 @@ export default class KakekScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay - 1);
 
     this.box = new DialogueBox(this);
-    this.box.show('Kakek', STORY.kakek[0], { portrait: 'tex_kakek' });
+    this.box.show('Kakek', STORY.kakek[0], { portrait: 'npc_idle_0' });
 
     this.hint = this.add
       .text(GAME_W / 2, GAME_H - 152, 'klik / spasi untuk lanjut', {
@@ -64,7 +64,7 @@ export default class KakekScene extends Phaser.Scene {
         // Baris terakhir diucapkan Araksa.
         const byAraksa = this.lineIndex === STORY.kakek.length - 1;
         this.box.show(byAraksa ? 'Araksa' : 'Kakek', line, {
-          portrait: byAraksa ? 'tex_araksa_portrait' : 'tex_kakek',
+          portrait: byAraksa ? 'tex_araksa_portrait' : 'npc_idle_0',
         });
         return;
       }

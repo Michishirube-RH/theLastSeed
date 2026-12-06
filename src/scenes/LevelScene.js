@@ -23,6 +23,7 @@ import {
   rowToY,
 } from '../data/tileset.js';
 import { GameState } from '../GameState.js';
+import { NPC_SHEET } from '../data/assets.js';
 import Player from '../objects/Player.js';
 import Hazard from '../objects/Hazard.js';
 import Bridge from '../objects/Bridge.js';
@@ -218,9 +219,13 @@ export default class LevelScene extends Phaser.Scene {
    * Latar kebun khusus level dengan `backdrop: 'farm'`.
    *
    * Langit PNG lama (langit1) sengaja tidak dipakai di sini: seluruh latar
-   * disusun dari tile Kenney — bukit tanah berundak + prop sawah (rumah kaca,
-   * pohon mati, pagar, tanaman layu). Semua murni visual: tidak ada body
+   * disusun dari tile Kenney — prop sawah (rumah kaca, pohon mati, pagar,
+   * tanaman layu) di atas langit polos. Semua murni visual: tidak ada body
    * fisika dan tidak mengubah jalur level.
+   *
+   * Catatan: bukit tanah berundak yang dulu digambar semi-transparan (alpha
+   * 0.5) sudah DIHAPUS. Di layar ia terbaca sebagai "bayangan" blok di balik
+   * papan, jadi sekarang latar hanya langit + prop yang solid.
    */
   buildFarmBackdrop() {
     this.cameras.main.setBackgroundColor(COLORS.sky);
@@ -228,26 +233,12 @@ export default class LevelScene extends Phaser.Scene {
 
     const baseY = GROUND_Y;
 
-    /** Satu bukit berundak: heights = tinggi tiap kolom (satuan tile). */
-    const hill = (x0, heights, depth, alpha) => {
-      heights.forEach((h, i) => {
-        for (let k = 0; k < h; k++) {
-          const isTop = k === h - 1;
-          const frame = pickTile(isTop ? TILES.groundTop : TILES.groundFill, i, k);
-          this.add
-            .image(x0 + i * TILE, baseY - (k + 1) * TILE, TILESET_CLEAN_KEY, frame)
-            .setOrigin(0, 0)
-            .setScale(TILE_SCALE)
-            .setDepth(depth)
-            .setAlpha(alpha);
-        }
-      });
-    };
-
-    // Bukit rendah di garis horizon (maks 3 tile) supaya papan tetap menonjol.
-    hill(0, [1, 2, 2, 3, 3, 2, 2, 1, 1], DEPTH.mountain, 0.5);
-    hill(420, [1, 1, 2, 2, 3, 3, 2, 2, 2, 1, 1, 1, 1], DEPTH.mountain, 0.5);
-    hill(270, [1, 2, 2, 1, 1], DEPTH.mountain + 3, 0.6);
+    // Latar bawah tanah: sama seperti level lain, supaya jurang terbaca gelap
+    // (bukan langit) dan duri di dasar jurang tetap terlihat.
+    this.add
+      .rectangle(0, GROUND_Y, GAME_W, GAME_H - GROUND_Y, 0x2b1d12, 1)
+      .setOrigin(0, 0)
+      .setDepth(DEPTH.sky + 1);
 
     // Prop sawah (tekstur utuh dari BootScene.makePropTextures).
     const prop = (key, x, alpha = 0.95) => {
@@ -436,22 +427,28 @@ export default class LevelScene extends Phaser.Scene {
     }
   }
 
-  /** Kakek (NPC) — placeholder kotak berlabel. */
+  /** Kakek (NPC) — sprite dari assets/npc/ (3 frame idle). */
   buildNpc(L) {
     if (!L.npc) return;
     const x = colToX(L.npc.c) + TILE / 2;
     const y = rowToY(L.npc.r);
-    const key = L.npc.type === 'kakek' && this.textures.exists('tex_kakek') ? 'tex_kakek' : null;
+    const hasNpcSheet = this.textures.exists(NPC_SHEET);
 
-    if (key) {
-      this.npcSprite = this.add.image(x, y, key).setOrigin(0.5, 1).setDepth(DEPTH.player - 2);
+    if (L.npc.type === 'kakek' && hasNpcSheet) {
+      this.npcSprite = this.add
+        .sprite(x, y, NPC_SHEET, 0)
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH.player - 2);
+      if (this.anims.exists('npc_idle')) this.npcSprite.play('npc_idle');
     } else {
+      // Cadangan kalau file NPC gagal dimuat.
       this.npcSprite = this.add.rectangle(x, y, 30, 44, 0x8a8f96).setOrigin(0.5, 1);
     }
 
-    // Label supaya jelas ini Kakek (placeholder).
+    // Label nama di atas kepala.
+    const labelY = y - this.npcSprite.displayHeight - 8;
     this.add
-      .text(x, y - 50, 'Kakek', {
+      .text(x, labelY, 'Kakek', {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#f2e0c0',

@@ -12,19 +12,21 @@
 // ============================ KREDIT ASET ==================================
 // Tileset  : Kenney "Pixel Platformer: Farm Expansion" — CC0 (kenney.nl)
 //            file: tilemap_packed.png
-// Karakter : sprite Araksa dari folder mc/ (10 frame: idle 3, jalan 4, lompat 3)
+// Karakter : sprite Araksa dari folder assets/characters/araksa/
+//            (10 frame: idle 3, jalan 4, lompat 3)
 //            Arah kiri dibuat dengan flip horizontal — tidak ada file terpisah.
+// NPC      : karakter Kakek dari folder assets/npc/ (3 frame idle 32x32).
 // Latar    : PNG pihak ketiga yang sudah ada di proyek (lihat CREDITS.md)
 // ===========================================================================
 
-const img = (name) => new URL(`../assets/${name}`, import.meta.url).href;
+const img = (name) => new URL(`../../assets/game/${name}`, import.meta.url).href;
 
 /** File gambar yang BENAR-BENAR ada. */
 export const IMAGES = {
   // --- Tileset Kenney (CC0) ---
   kenney: img('tilemap_packed.png'),
 
-  // --- Sprite Araksa (folder mc/, hanya arah KANAN; kiri = flip) ---
+  // --- Sprite Araksa (assets/game/araksa/, hanya arah KANAN; kiri = flip) ---
   araksa_idle_0: img('araksa/idle_0.png'),
   araksa_idle_1: img('araksa/idle_1.png'),
   araksa_idle_2: img('araksa/idle_2.png'),
@@ -35,6 +37,13 @@ export const IMAGES = {
   araksa_jump_0: img('araksa/jump_0.png'),
   araksa_jump_1: img('araksa/jump_1.png'),
   araksa_jump_2: img('araksa/jump_2.png'),
+
+  // --- NPC Kakek (assets/npc/, 3 frame idle 32x32) ---
+  // URL ditulis literal (bukan lewat helper) supaya `pixel tes.png` yang besar
+  // tidak ikut di-glob dan ter-bundle.
+  npc_idle_0: new URL('../../assets/npc/pixel frame 1.png', import.meta.url).href,
+  npc_idle_1: new URL('../../assets/npc/pixel frame 2.png', import.meta.url).href,
+  npc_idle_2: new URL('../../assets/npc/pixel frame 3.png', import.meta.url).href,
 
   // --- Latar ---
   langit1: img('langit1.png'),
@@ -121,6 +130,16 @@ export const ARAKSA_FRAMES = {
 };
 
 /**
+ * NPC Kakek — 3 file 32x32 di assets/npc/ digabung jadi SATU spritesheet
+ * horizontal ('npc_kakek') oleh BootScene, lalu dianimasikan sebagai idle.
+ */
+export const NPC_SHEET = 'npc_kakek';
+export const NPC_FRAME_W = 32;
+export const NPC_FRAME_H = 32;
+export const NPC_ORDER = ['npc_idle_0', 'npc_idle_1', 'npc_idle_2'];
+export const NPC_IDLE_FRAMES = [0, 1, 2];
+
+/**
  * Animasi Araksa. Semua memakai frame arah KANAN; arah kiri dicapai dengan
  * setFlipX(true) di Player, jadi tidak perlu animasi terpisah.
  */
@@ -143,6 +162,12 @@ export const ANIMS = {
     frameRate: 10,
     repeat: 0,
   },
+  npc_idle: {
+    key: NPC_SHEET,
+    frames: NPC_IDLE_FRAMES,
+    frameRate: 5,
+    repeat: -1,
+  },
 };
 
 /**
@@ -157,6 +182,5 @@ export const PLACEHOLDERS = [
   'tex_tunasB',
   'tex_spike',
   'tex_seed',
-  'tex_kakek',
   'tex_araksa_portrait',
 ];

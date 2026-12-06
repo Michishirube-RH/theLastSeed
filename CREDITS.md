@@ -26,7 +26,7 @@ Gamitech Game Jam 2026
 | Pembuat | Kenney (www.kenney.nl) |
 | Sumber | https://kenney.nl/assets/pixel-platformer-farm-expansion |
 | Lisensi | **CC0 1.0 Universal** (public domain — boleh komersial, kredit tidak wajib) |
-| File yang dipakai | `kenney/Tilemap/tilemap_packed.png` → `src/assets/tilemap_packed.png` |
+| File yang dipakai | `assets/kenney/Tilemap/tilemap_packed.png` → `assets/game/tilemap_packed.png` |
 
 Dipakai untuk seluruh tile level: tanah berumput, isi tanah, papan platform,
 peti runtuh, papan bergerak, pagar, dan semak. Spesifikasi: tile 18×18 px,
@@ -41,11 +41,11 @@ grid 16×7 = 112 tile, versi *packed* tanpa jarak antar tile.
 
 | Keterangan | Nilai |
 |---|---|
-| Nama aset | `mc/` — karakter pemain (idle, walk, jump) |
+| Nama aset | `assets/characters/araksa/` — karakter pemain (idle, walk, jump) |
 | Pembuat | `[TODO: isi nama pembuat]` |
 | Sumber | `[TODO: isi URL sumber]` |
 | Lisensi | `[TODO: isi jenis lisensi, mis. CC0 / CC-BY 4.0]` |
-| File yang dipakai | 10 frame PNG di `mc/` → digabung jadi spritesheet `araksa` (320×48) saat boot |
+| File yang dipakai | 10 frame PNG di `assets/characters/araksa/` → digabung jadi spritesheet `araksa` (320×48) saat boot |
 
 Frame `Kanan/` dipakai sebagai sumber; `Kiri/` tidak di-bundle karena hanya
 cermin piksel dari `Kanan/` (dibalik lewat `setFlipX`).
@@ -53,6 +53,24 @@ cermin piksel dari `Kanan/` (dibalik lewat `setFlipX`).
 > ⚠️ **Wajib dilengkapi sebelum submission.** Ganti ketiga baris `[TODO]` di
 > atas. Kalau lisensinya CC-BY, atribusinya sudah tampil di layar kredit dalam
 > game (tombol **KREDIT** di menu utama).
+
+---
+
+## Aset Visual — NPC Kakek
+
+| Keterangan | Nilai |
+|---|---|
+| Nama aset | `assets/npc/` — karakter NPC Kakek (idle 3 frame) |
+| Pembuat | `[TODO: isi nama pembuat]` |
+| Sumber | `[TODO: isi URL sumber]` |
+| Lisensi | `[TODO: isi jenis lisensi, mis. CC0 / CC-BY 4.0]` |
+| File yang dipakai | `pixel frame 1.png`, `pixel frame 2.png`, `pixel frame 3.png` (32×32) → digabung jadi spritesheet `npc_kakek` (96×32) saat boot |
+
+`pixel tes.png` (3200×3200) hanya referensi/ekspor besar dan **tidak** ikut
+build. Sprite ini dipakai sebagai Kakek di level 1-1 dan sebagai potret dialog.
+
+> ⚠️ **Wajib dilengkapi sebelum submission.** Ganti ketiga baris `[TODO]` di
+> atas seperti pada Araksa.
 
 ---
 
@@ -125,7 +143,7 @@ Memakai font monospace bawaan sistem operasi (tidak ada file font eksternal).
 
 Folder berikut **tidak dipakai** di dalam game dan tidak di-bundle ke build:
 
-- `Tiny RPG Character Asset Pack 01 v2.0 -Free Soldier&Orc` — hanya referensi.
-- `mc/Visual novel/` — 5 potret 500×500 + 1 GIF 884 KB. **Belum dipakai**
+- `assets/characters/tiny-rpg/` — hanya referensi.
+- `assets/characters/araksa/Visual novel/` — 5 potret 500×500 + 1 GIF 884 KB. **Belum dipakai**
   karena lisensinya belum dikonfirmasi bebas dari generative AI. Potret Araksa
   di dialog masih placeholder sampai status lisensinya jelas.

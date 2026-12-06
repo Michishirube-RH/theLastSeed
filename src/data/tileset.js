@@ -6,9 +6,9 @@
 // Pembuat : Kenney (www.kenney.nl)
 // Lisensi : Creative Commons Zero (CC0) — boleh komersial, kredit tidak wajib
 // Sumber  : https://kenney.nl/assets/pixel-platformer-farm-expansion
-// File    : kenney/Tilemap/tilemap_packed.png  ->  src/assets/tilemap_packed.png
+// File    : assets/kenney/Tilemap/tilemap_packed.png -> assets/game/tilemap_packed.png
 //
-// Spesifikasi tilesheet (dari kenney/Tilesheet.txt):
+// Spesifikasi tilesheet (dari assets/kenney/Tilesheet.txt):
 //   ukuran tile   : 18 x 18 px
 //   grid          : 16 kolom x 7 baris = 112 tile
 //   versi "packed" tanpa jarak antar tile (288 x 126 px)  <-- yang dipakai

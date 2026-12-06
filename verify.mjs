@@ -89,7 +89,8 @@ async function clearOverlays(p) {
       frames,
       araksaSheet: tex('araksa'),
       portrait: tex('tex_araksa_portrait'),
-      kakek: tex('tex_kakek'),
+      npcSheet: tex('npc_kakek'),
+      npcFrames: tex('npc_kakek') ? g.textures.get('npc_kakek').frameTotal - 1 : 0,
       tunasA: tex('tex_tunasA'),
       tunasB: tex('tex_tunasB'),
       spike: tex('tex_spike'),
@@ -102,12 +103,14 @@ async function clearOverlays(p) {
     : no('Tileset Kenney', `frames=${boot.frames}`);
   boot.araksaSheet ? ok('Spritesheet Araksa dibuat', 'araksa') : no('Spritesheet Araksa', 'tidak ada');
   boot.portrait ? ok('Potret placeholder Araksa', 'ada') : no('Potret Araksa', 'tidak ada');
-  boot.kakek ? ok('Placeholder Kakek', 'ada') : no('Kakek', 'tidak ada');
+  boot.npcSheet && boot.npcFrames === 3
+    ? ok('Spritesheet Kakek (assets/npc)', `${boot.npcFrames} frame`)
+    : no('Kakek', `sheet=${boot.npcSheet} frames=${boot.npcFrames}`);
   boot.tunasA && boot.tunasB && boot.spike
     ? ok('Placeholder tunas & duri', 'lengkap')
     : no('Placeholder', 'tidak lengkap');
-  boot.anims.length === 3
-    ? ok('3 animasi Araksa', boot.anims.join(', '))
+  boot.anims.length === 4
+    ? ok('4 animasi (Araksa + NPC)', boot.anims.join(', '))
     : no('Animasi', boot.anims.join(','));
   boot.scenes.includes('Kakek') ? ok('KakekScene terdaftar', 'ada') : no('KakekScene', 'tidak');
 
@@ -147,6 +150,7 @@ async function clearOverlays(p) {
       active: g.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key),
       companions: lv && lv.companions ? lv.companions.map((c) => c.kind).sort() : null,
       playerTex: lv && lv.player ? lv.player.texture.key : null,
+      npcTex: lv && lv.npcSprite ? lv.npcSprite.texture.key : null,
     };
   });
   !after.active.includes('Kakek')
@@ -158,6 +162,9 @@ async function clearOverlays(p) {
   after.playerTex === 'araksa'
     ? ok('Pemain memakai sprite Araksa', 'araksa')
     : no('Sprite pemain', String(after.playerTex));
+  after.npcTex === 'npc_kakek'
+    ? ok('Kakek memakai sprite assets/npc', 'npc_kakek')
+    : no('Sprite Kakek', String(after.npcTex));
 
   // =========================================================================
   // 3. GAME FEEL

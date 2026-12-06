@@ -69,7 +69,7 @@ menambah art baru, duri tetap digambar sebagai placeholder `Graphics`
 (`tex_spike`) dan tidak diambil dari tileset.
 
 ### 3. Stage 2 memakai aset background stage 1
-Folder `background stage 2` tidak ada di aset yang diberikan. Stage 2 memakai
+Folder `assets/background/stage-2` tidak ada di aset yang diberikan. Stage 2 memakai
 `langit1` / `daratan1`, dengan dekorasi berbeda agar tidak terasa sama.
 
 ### 4. Nilai STATS dinaikkan dari draft spec
@@ -98,7 +98,7 @@ Sesuai spec §2 & §6, dan sesuai keputusan bersama: aset yang **tidak ada
 filenya** dibuat sebagai placeholder Graphics. Aset yang **ada filenya**
 (latar, pohon, rumah, tali, kayu) langsung dipakai.
 
-Folder `Tiny RPG Character Asset Pack 01` tidak dipakai karena isinya prajurit
+Folder `assets/characters/tiny-rpg` tidak dipakai karena isinya prajurit
 dan orc — tidak cocok untuk cerita anak bernama Rara dan dua tunas.
 
 ### 6. Timer layu tidak aktif di level jurang (2-2)
@@ -121,6 +121,13 @@ bukan sekadar ganti sprite.
 `Bridge` membuat `Zone` dengan static body setinggi 16 px yang permukaan
 atasnya **tepat** di `GROUND_Y`, supaya pemain tidak tersandung saat menyeberang.
 
+### 9. NPC Kakek memakai aset `assets/npc/`
+Kakek di level 1-1 tidak lagi placeholder kotak abu-abu. Tiga file 32×32
+(`pixel frame 1..3.png`) digabung `BootScene.makeNpcSheet()` menjadi
+spritesheet `npc_kakek` (96×32), lalu dianimasikan sebagai `npc_idle`
+(5 fps, loop). Potret dialog memakai frame pertama (`npc_idle_0`).
+File `pixel tes.png` (3200×3200) hanya referensi dan tidak di-bundle.
+
 ---
 
 ## Cara Mengganti Placeholder dengan Aset Asli
@@ -129,7 +136,7 @@ Desain sengaja dibuat agar penggantian aset **hanya menyentuh satu file**.
 
 ### Mengganti sprite tunas / Rara / duri / biji
 
-1. Taruh file PNG di `src/assets/`, misalnya `tunas_a.png`.
+1. Taruh file PNG di `assets/game/`, misalnya `tunas_a.png`.
 2. Daftarkan di `src/data/assets.js` pada objek `IMAGES`:
    ```js
    export const IMAGES = {
@@ -197,9 +204,9 @@ tunas/
       WitherBar.js           # bar timer layu
 ```
 
-### Kenapa gambar ada di `src/assets/` bukan `public/`
+### Kenapa gambar ada di `assets/game/` bukan `public/`
 
-Gambar di-import lewat `new URL('../assets/x.png', import.meta.url)` sehingga
+Gambar di-import lewat `new URL('../../assets/game/x.png', import.meta.url)` sehingga
 Vite memasukkannya ke bundel. Dengan `vite-plugin-singlefile` +
 `assetsInlineLimit` besar, semuanya jadi data URI di dalam **satu file
 `dist/index.html`**.
@@ -325,9 +332,15 @@ tiang menggantung). Balok-balok itu tidak pernah dipijak, jadi dihapus: layar
 kini terbuka dan hanya menampilkan papan yang benar-benar dipakai bermain.
 
 Latar layar ini **100% tile Kenney** (tidak memakai PNG langit lama):
-bukit tanah berundak di garis horizon, rumah kaca (tile 64–71/80–87/96–103),
-pohon mati (92–95/108–111), pagar (38–41), dan tanaman layu (104–107). Semua
-dekor hanya visual — tanpa body fisika, jadi tidak menghalangi platform.
+rumah kaca (tile 64–71/80–87/96–103), pohon mati (92–95/108–111),
+pagar (38–41), dan tanaman layu (104–107) di atas langit polos. Semua dekor
+hanya visual — tanpa body fisika, jadi tidak menghalangi platform.
+
+> Revisi lanjutan: bukit tanah berundak yang dulu digambar semi-transparan
+> (alpha 0.5/0.6) di garis horizon **dihapus**. Di layar ia terbaca sebagai
+> "bayangan" blok di belakang papan. Sisa latar: langit polos + prop solid,
+> ditambah satu kotak gelap di bawah `GROUND_Y` supaya jurang tetap terbaca
+> sebagai jurang (duri di dasarnya kelihatan).
 
 Urutan pendaratan (grid 32×18, permukaan tanah baris 16):
 
@@ -429,7 +442,7 @@ Semua pengujian dijalankan dengan Playwright (Chromium) terhadap build nyata.
 |---|---|
 | Validator level (`validate-levels.mjs`) | 10/10 lolos untuk tunas yang berlaku di stage-nya; 2-2 sengaja "JATUH (sesuai desain)" |
 | Keamanan spawn | 0 duri menempel di titik spawn |
-| Suite gabungan (`verify.mjs`) | **35 PASS / 0 FAIL / 0 ERR** |
+| Suite gabungan (`verify.mjs`) | **36 PASS / 0 FAIL / 0 ERR** |
 | Bot keyboard (`botplay.mjs`, fisika asli) | **15/15** level×tunas lolos, 0 error |
 | Playthrough penuh korbankan A | 1-1 → … → ENDING, tanpa error |
 | Playthrough penuh korbankan B | 1-1 → … → ENDING, tanpa error |

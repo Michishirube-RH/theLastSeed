@@ -8,6 +8,10 @@ import {
   ARAKSA_ORDER,
   ARAKSA_FRAME_W,
   ARAKSA_FRAME_H,
+  NPC_SHEET,
+  NPC_ORDER,
+  NPC_FRAME_W,
+  NPC_FRAME_H,
 } from '../data/assets.js';
 import {
   TILESET_KEY,
@@ -97,8 +101,10 @@ export default class BootScene extends Phaser.Scene {
       }
     }
 
-    // --- Animasi Araksa (dari folder mc/) ---
+    // --- Animasi Araksa (dari assets/characters/araksa/) ---
     this.makeAraksaSheet();
+    // --- Spritesheet NPC Kakek (dari assets/npc/) ---
+    this.makeNpcSheet();
     this.makeAraksaAnims();
 
     // --- Tileset tanpa bingkai (supaya tanah tidak bergaris) ---
@@ -114,7 +120,6 @@ export default class BootScene extends Phaser.Scene {
     this.makeTunasTexture('tex_tunasB', COLORS.tunasB, COLORS.tunasBLeaf);
     this.makeSpikeTexture();
     this.makeSeedTexture();
-    this.makeKakekTexture();
     this.makeParticleTextures();
     this.makeHealedTextures();
 
@@ -154,11 +159,38 @@ export default class BootScene extends Phaser.Scene {
   }
 
   /**
+   * Gabungkan 3 file PNG NPC (assets/npc/pixel frame 1..3.png) menjadi SATU
+   * spritesheet horizontal 'npc_kakek' (96x32) untuk animasi idle.
+   */
+  makeNpcSheet() {
+    if (!NPC_ORDER.every((k) => this.textures.exists(k))) return;
+
+    const n = NPC_ORDER.length;
+    const canvas = document.createElement('canvas');
+    canvas.width = NPC_FRAME_W * n;
+    canvas.height = NPC_FRAME_H;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    NPC_ORDER.forEach((key, i) => {
+      const src = this.textures.get(key).getSourceImage();
+      ctx.drawImage(src, 0, 0, NPC_FRAME_W, NPC_FRAME_H, i * NPC_FRAME_W, 0, NPC_FRAME_W, NPC_FRAME_H);
+    });
+
+    if (this.textures.exists(NPC_SHEET)) this.textures.remove(NPC_SHEET);
+    this.textures.addSpriteSheet(NPC_SHEET, canvas, {
+      frameWidth: NPC_FRAME_W,
+      frameHeight: NPC_FRAME_H,
+    });
+  }
+
+  /**
    * Daftarkan animasi Araksa.
    *
    * Semua frame yang dipakai adalah arah KANAN. Arah kiri tidak butuh animasi
    * sendiri karena Player memakai setFlipX(true) — sudah saya verifikasi
-   * bahwa frame mc/Kiri adalah cermin 100% dari mc/Kanan.
+   * bahwa frame assets/characters/araksa/Kiri adalah cermin 100% dari
+   * assets/characters/araksa/Kanan.
    */
   makeAraksaAnims() {
     for (const [key, def] of Object.entries(ANIMS)) {
@@ -274,7 +306,7 @@ export default class BootScene extends Phaser.Scene {
    * bersambung. Fungsi ini menyalin blok itu menjadi SATU tekstur utuh
    * (skala TILE) supaya bisa ditempatkan sebagai satu gambar.
    *
-   * Nomor tile (indeks = baris * 16 + kolom), sumber: kenney/Tilesheet.txt
+   * Nomor tile (indeks = baris * 16 + kolom), sumber: assets/kenney/Tilesheet.txt
    * dan daftar peran tile di tileset.js:
    *   Rumah kaca   : 64-71, 80-87, 96-103  (8 x 3 tile, kolom 0-7 baris 4-6)
    *   Pohon mati   : 92-95, 108-111        (4 x 2 tile, kolom 12-15 baris 5-6)
@@ -341,7 +373,7 @@ export default class BootScene extends Phaser.Scene {
   /**
    * Potret Araksa untuk DialogueBox — PLACEHOLDER kotak berlabel.
    *
-   * Folder mc/Visual novel/ berisi potret 500x500, tapi SENGAJA belum dipakai
+   * Folder assets/characters/araksa/Visual novel/ berisi potret 500x500, tapi SENGAJA belum dipakai
    * sebelum lisensi non-AI-nya dipastikan (aturan lomba melarang aset AI).
    * Kalau nanti sudah pasti, cukup tambahkan file dan ganti di assets.js.
    */
@@ -359,22 +391,6 @@ export default class BootScene extends Phaser.Scene {
     g.fillStyle(COLORS.araksaHair, 0.55);
     g.fillRoundedRect(s * 0.31, s * 0.2, s * 0.38, s * 0.16, 6);
     g.generateTexture('tex_araksa_portrait', s, s);
-    g.destroy();
-  }
-
-  /** Kakek: kotak abu-abu berlabel (placeholder). */
-  makeKakekTexture() {
-    const w = 30;
-    const h = 44;
-    const g = this.add.graphics();
-    g.fillStyle(0x8a8f96, 1);
-    g.fillRoundedRect(2, 0, w - 4, h, 5);
-    g.lineStyle(2, 0x4a4f56, 1);
-    g.strokeRoundedRect(2, 0, w - 4, h, 5);
-    // Kepala lebih terang supaya bentuk tubuh terbaca.
-    g.fillStyle(0xa8adb4, 1);
-    g.fillCircle(w / 2, 11, 8);
-    g.generateTexture('tex_kakek', w, h);
     g.destroy();
   }
 
