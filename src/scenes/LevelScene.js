@@ -35,6 +35,66 @@ import WitherBar from '../ui/WitherBar.js';
 import { audio } from '../ui/audioInstance.js';
 
 /**
+ * Hiasan latar per stage — SELURUHNYA dari tilesheet Kenney (lihat
+ * BootScene.makePropTextures untuk daftar teksturnya).
+ *
+ * Aturan penempatan:
+ *   x  = posisi horizontal sebagai pecahan lebar layar (0..1), jadi tetap
+ *        proporsional walau ukuran kanvas berubah.
+ *   s  = skala gambar (1 = ukuran asli, 1 tile = 30 px).
+ *   a  = alpha. Hiasan dibuat sedikit transparan supaya terbaca sebagai
+ *        latar, bukan sesuatu yang bisa dipijak.
+ *
+ * Tidak ada satu pun entri di sini yang punya body fisika. Semua digambar di
+ * DEPTH.decorBack, jadi selalu di belakang tanah, papan, pemain, dan monster.
+ *
+ * Tema mengikuti alur cerita:
+ *   Stage 1 (desa & sawah)  — hidup: rumah kaca, jerami, labu, tanaman.
+ *   Stage 2 (perjalanan)    — mulai gersang: peti, karung, rumput kering.
+ *   Stage 3 (pembusukan)    — mati: pohon mati, ranting, tiang kayu.
+ */
+const STAGE_DECOR = {
+  1: [
+    { key: 'prop_greenhouse', x: 0.615, s: 0.9, a: 0.95 }, // rumah kaca desa
+    { key: 'prop_hay', x: 0.175, s: 1, a: 0.95 },
+    { key: 'prop_haydome', x: 0.315, s: 1, a: 0.95 },
+    { key: 'prop_fence', x: 0.435, s: 1, a: 0.95 },
+    { key: 'prop_trellis', x: 0.735, s: 1, a: 0.95 },
+    { key: 'prop_pumpkin', x: 0.105, s: 1, a: 0.95 },
+    { key: 'prop_lantern', x: 0.245, s: 1, a: 0.95 },
+    { key: 'prop_sunflower', x: 0.385, s: 1, a: 0.95 },
+    { key: 'prop_bush', x: 0.545, s: 1, a: 0.95 },
+    { key: 'prop_plants', x: 0.805, s: 1, a: 0.95 },
+    { key: 'prop_watercan', x: 0.475, s: 1, a: 0.95 },
+    { key: 'prop_vine', x: 0.665, s: 1, a: 0.95 },
+  ],
+  2: [
+    { key: 'prop_haydome', x: 0.155, s: 1, a: 0.9 },
+    { key: 'prop_crate', x: 0.265, s: 1, a: 0.95 },
+    { key: 'prop_sack', x: 0.345, s: 1, a: 0.95 },
+    { key: 'prop_bucket', x: 0.425, s: 1, a: 0.95 },
+    { key: 'prop_pot', x: 0.495, s: 1, a: 0.9 },
+    { key: 'prop_drygrass', x: 0.575, s: 1, a: 0.95 },
+    { key: 'prop_shovel', x: 0.645, s: 1, a: 0.9 },
+    { key: 'prop_bush', x: 0.715, s: 1, a: 0.9 },
+    { key: 'prop_crate', x: 0.795, s: 1, a: 0.95 },
+    { key: 'prop_drygrass', x: 0.855, s: 1, a: 0.95 },
+  ],
+  3: [
+    { key: 'prop_deadtree', x: 0.115, s: 1, a: 0.95 },
+    { key: 'prop_branch', x: 0.275, s: 1, a: 0.95 },
+    { key: 'prop_drygrass', x: 0.355, s: 1, a: 0.9 },
+    { key: 'prop_crate', x: 0.435, s: 1, a: 0.9 },
+    { key: 'prop_sack', x: 0.505, s: 1, a: 0.9 },
+    { key: 'prop_branch', x: 0.575, s: 1, a: 0.95 },
+    { key: 'prop_drygrass', x: 0.645, s: 1, a: 0.9 },
+    { key: 'prop_pot', x: 0.705, s: 1, a: 0.85 },
+    { key: 'prop_branch', x: 0.775, s: 1, a: 0.95 },
+    { key: 'prop_deadtree', x: 0.855, s: 1, a: 0.95 },
+  ],
+};
+
+/**
  * buildLevel(scene, levelIndex) — entry point publik untuk membangun satu layar.
  *
  * Ini adalah pintu masuk yang diminta deliverable: cukup beri scene dan
@@ -85,6 +145,7 @@ export default class LevelScene extends Phaser.Scene {
     this.physics.world.setBounds(0, -400, GAME_W, GROUND_Y + 400);
 
     this.buildBackground(L);
+    this.buildStageDecor(L);
     this.buildLevel(L);
     this.buildDecor(L);
     this.buildGoal(L);
@@ -253,8 +314,8 @@ export default class LevelScene extends Phaser.Scene {
     prop('prop_deadtree', 60);
     prop('prop_deadtree', 900);
     prop('prop_fence', 480, 0.9);
-    prop('prop_wilted', 150, 0.9);
-    prop('prop_wilted', 840, 0.9);
+    prop('prop_branch', 150, 0.9);
+    prop('prop_branch', 840, 0.9);
   }
 
   // =====================================================================
@@ -428,6 +489,50 @@ export default class LevelScene extends Phaser.Scene {
       img.setScale(d.scale ?? 1);
       img.setDepth(DEPTH.decorBack);
       img.setAlpha(0.95);
+    }
+  }
+
+  /**
+   * Hiasan latar per stage dari tilesheet Kenney.
+   *
+   * Murni visual: tidak ada body fisika, tidak menyentuh grid tile, tidak
+   * mengubah jalur. Semua digambar di DEPTH.decorBack sehingga selalu di
+   * belakang tanah, papan, pemain, dan monster.
+   *
+   * Dua lapis supaya layar tidak terasa kosong:
+   *   - lapis belakang (kecil, pudar)  -> memberi kedalaman
+   *   - lapis depan   (penuh, di tanah) -> mengisi kaki layar
+   *
+   * Level dengan `backdrop: 'farm'` dilewati karena sudah punya prop sendiri
+   * di buildFarmBackdrop(); kalau tidak, hiasannya dobel.
+   */
+  buildStageDecor(L) {
+    if (L.backdrop === 'farm') return;
+
+    const list = STAGE_DECOR[L.stage] || [];
+    const baseY = GROUND_Y;
+
+    // Lapis belakang: setiap entri ketiga, diperkecil & dipudarkan.
+    list.forEach((d, i) => {
+      if (i % 3 !== 1) return;
+      if (!this.textures.exists(d.key)) return;
+      this.add
+        .image(d.x * GAME_W, baseY - 14, d.key)
+        .setOrigin(0.5, 1)
+        .setScale(d.s * 0.62)
+        .setAlpha(d.a * 0.55)
+        .setDepth(DEPTH.decorBack - 1);
+    });
+
+    // Lapis depan.
+    for (const d of list) {
+      if (!this.textures.exists(d.key)) continue;
+      this.add
+        .image(d.x * GAME_W, baseY, d.key)
+        .setOrigin(0.5, 1)
+        .setScale(d.s)
+        .setAlpha(d.a)
+        .setDepth(DEPTH.decorBack);
     }
   }
 

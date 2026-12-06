@@ -32,6 +32,15 @@ Dipakai untuk seluruh tile level: tanah berumput, isi tanah, papan platform,
 peti runtuh, papan bergerak, pagar, dan semak. Spesifikasi: tile 18×18 px,
 grid 16×7 = 112 tile, versi *packed* tanpa jarak antar tile.
 
+Tilemap yang sama juga menjadi **sumber seluruh dekorasi panggung**
+(`prop_greenhouse`, `prop_hay`, `prop_trellis`, `prop_pumpkin`, `prop_lantern`,
+`prop_sunflower`, `prop_shovel`, `prop_watercan`, `prop_bucket`, `prop_pot`,
+`prop_vine`, `prop_bush`, `prop_plants`, `prop_drygrass`, `prop_crate`,
+`prop_sack`, `prop_branch`, `prop_deadtree`, dan lainnya). Prop-prop itu tidak
+memakai gambar baru: masing-masing disusun dari beberapa tile 18 px yang
+direkatkan di `BootScene.makePropTextures()`, jadi tidak ada berkas aset
+tambahan dan tidak ada art yang dibuat dengan AI.
+
 > Aset ini **CC0**, jadi tidak ada kewajiban atribusi. Kredit tetap dicantumkan
 > sebagai bentuk terima kasih, sesuai permintaan penulis aset.
 

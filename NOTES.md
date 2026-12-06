@@ -430,6 +430,119 @@ Catatan: 2-3 dan seluruh stage 3 dimainkan **setelah** pengorbanan, jadi celah
 di sana dibatasi ≤ 3 tile supaya Tunas B (lompat paling rendah) tetap bisa
 menamatkan. Layar stage 3 punya dua jalur sehingga A dan B sama-sama sampai.
 
+### Revisi kepadatan — layar tidak lagi terasa kosong
+
+Umpan balik pertama saat playtest: layar terasa kosong, langitnya terlalu luas
+dibanding papan yang bisa dipijak. Karena itu seluruh 9 layar yang bisa
+dimainkan diisi ulang (2-2 **tidak** disentuh, lihat catatan di bawah).
+
+Kepadatan dihitung sebagai `jumlah sel #/=/− ÷ (32 × 18)`:
+
+| Layar | Sebelum | Sesudah | Sel ditambah |
+|---|---|---|---|
+| 1-1 | 11,1% | **17,2%** | +35 |
+| 1-2 | 7,8% | **12,7%** | +28 |
+| 1-3 | 5,4% | **11,6%** | +36 |
+| 2-1 | 13,9% | **19,4%** | +32 |
+| 2-2 | 4,9% | **4,9%** | 0 (sengaja) |
+| 2-3 | 8,0% | **15,6%** | +44 |
+| 3-1 | 10,6% | **16,0%** | +31 |
+| 3-2 | 14,6% | **18,8%** | +24 |
+| 3-3 | 8,7% | **14,1%** | +31 |
+| 3-4 | 5,9% | **11,5%** | +32 |
+
+Rata-rata naik dari 9,0% ke 15,4% (tanpa 2-2: 9,6% → 15,2%).
+
+**2-2 tetap 4,9%.** Layar itu adalah jurang pengorbanan: pemain **harus** jatuh.
+Menambah papan di sana akan memberi jalan menyeberang dan membatalkan inti
+mekanik "lose to win", jadi layar itu dibiarkan kosong dengan sengaja.
+
+#### Aturan penempatan papan tambahan
+
+Papan baru tidak boleh sekadar "diisi ke ruang kosong". Yang dipakai adalah
+aturan yang dihitung dari fisika, bukan tebakan:
+
+```
+Pemain berdiri di permukaan S:  kaki 30·rS,  kepala 30·rS−30
+Lompat penuh menaikkan kepala 112 px  →  puncak kepala 30·rS−142
+Papan P di baris rP menempati pita [30·rP, 30·rP+15]
+
+Kepala membentur P kalau  30·rP+15 > 30·rS−142  DAN  30·rP+15 < 30·rS−30
+                          →  rP ∈ { rS−5, rS−4, rS−3, rS−2 }
+                          (ditambah rP = rS−1, papan menutup ruang berdiri)
+```
+
+Artinya: **papan hanya bisa dipanjat dari samping.** Pemain yang melompat
+tepat di bawah papan selalu membentur sisi bawahnya lebih dulu, karena kepala
+hanya 30 px di atas kaki sedangkan papan cuma 15 px tebal. Papan yang berada
+1–5 baris di atas sebuah permukaan **dengan kolom bertumpuk** memotong lompatan.
+
+Karena itu papan tambahan hanya diletakkan:
+
+1. **≥ 6 baris di atas permukaan mana pun** (180 px, jauh di atas jangkauan
+   kepala 112 px) — aman, hanya jadi "langit-langit tinggi";
+2. **atau bergeser kolom** sehingga tidak bertumpuk dengan permukaan di
+   bawahnya — dipanjat diagonal dari samping.
+
+Bentuk yang dipakai karena itu adalah **tangga diagonal**: tiap undakan naik
+2 baris (60 px < 112 px, jadi terjangkau) dan bergeser tepat selebar papan
+(4 kolom), sehingga tidak ada kolom yang bertumpuk antar undakan.
+
+Batas lain yang dipegang:
+
+- tidak menimpa tile lama (jalur lama utuh 100%);
+- tidak di 2 kolom sekitar titik spawn;
+- tidak di zona goal (kotak goal menjulang ke atas);
+- tidak di kolom peti runtuh / papan bergerak (mekanik tidak boleh dilewati);
+- di atas kolom jurang hanya boleh baris ≤ 10, supaya papan tidak jadi
+  jembatan gratis yang melewati jurang / peti runtuh;
+- celah ≥ 1 kolom dari papan lain di baris yang sama, supaya papan tidak
+  menyatu jadi satu platform panjang yang mengubah bentuk level.
+
+#### Jebakan yang sempat terjadi: "Lompat penuh — hanya 9px"
+
+Versi padat pertama **lolos validator dan 14/15 sesi bot**, tapi
+`verify.mjs` menangkap regresi: uji tinggi lompat mengukur kenaikan hanya
+9 px. Penyebabnya papan baru di baris 13 di atas tanah — tepat di jalur lari
+pertama dari titik spawn. Pemain melompat, kepalanya membentur papan, dan
+lompatannya terpotong.
+
+Perbaikannya bukan melonggarkan uji, tapi memindahkan papan: semua papan
+tambahan di baris 11–15 dipindahkan ke baris ≤ 10 (bukan dibuang), sehingga
+kepadatan tetap dan kepala pemain tidak pernah membentur apa pun dari tanah.
+Pelajaran: **"lolos bot" belum cukup** — bot bisa kebetulan tidak melompat di
+titik yang salah, sementara pemain manusia akan melakukannya.
+
+### Dekorasi panggung dari tile Kenney
+
+Agar layar tidak hanya padat tapi juga hidup, tiap stage mendapat lapisan
+dekorasi di latar (`buildStageDecor`). Semua prop dibuat dari tile
+`assets/kenney/Tilemap/tilemap_packed.png` — tidak ada art baru, tidak ada
+aset hasil generative AI.
+
+| Stage | Tema | Prop yang dipakai |
+|---|---|---|
+| 1 | desa & sawah (hidup) | rumah kaca, jerami, jerami kubah, pagar, para-para, labu, lentera, bunga matahari, semak, tanaman, gembor, sulur |
+| 2 | perjalanan (mulai gersang) | jerami kubah, peti, karung, ember, pot, rumput kering, sekop, semak |
+| 3 | pembusukan (mati) | pohon mati, ranting, rumput kering, peti, karung, pot |
+
+Prop ditata dalam dua lapis: lapis belakang berukuran kecil dan agak pudar
+(alpha ~0,55) untuk memberi kedalaman, lapis depan ukuran penuh di garis
+tanah. Semuanya **tanpa body fisika** dan diberi `depth: DEPTH.decorBack`,
+jadi tidak pernah menghalangi pemain maupun platform.
+
+Layar dengan `backdrop === 'farm'` (1-2) dilewati, karena di sana latar sudah
+dibangun penuh dari prop Kenney oleh `buildFarmBackdrop` — kalau ditambah lagi
+propnya akan dobel.
+
+Daftar prop yang tersedia ada di `BootScene.makePropTextures()`
+(`prop_greenhouse`, `prop_fence`, `prop_hay`, `prop_haydome`, `prop_trellis`,
+`prop_pumpkin`, `prop_lantern`, `prop_sunflower`, `prop_shovel`,
+`prop_watercan`, `prop_bucket`, `prop_pot`, `prop_vine`, `prop_bush`,
+`prop_plants`, `prop_drygrass`, `prop_garden`, `prop_crate`, `prop_sack`,
+`prop_branch`, `prop_deadtree`). Menambah prop baru cukup menambah entri di
+`makePropTextures()` lalu memakainya di `STAGE_DECOR`.
+
 ### Revisi layar 1-2 — "Panjat Sawah" (terbuka)
 
 Versi sebelumnya berupa ruang silo tertutup (dinding tebal, balok langit-langit,
@@ -501,6 +614,10 @@ Beberapa bug hanya kelihatan dari tangkapan layar atau dari bot, bukan dari kode
 | Bot gagal 3-3 (17 kematian di kolom 26) setelah monster diperbesar | Monster c27 terlalu dekat titik pendaratan dari papan bergerak | Digeser ke c28; diverifikasi dengan membandingkan kematian bot dengan vs tanpa monster |
 | Monster penjaga `range: 1` berkedip kiri-kanan | `step()` membalik arah tiap frame karena `minX == maxX` | Ditandai `guarding` → animasi `mush_idle` dan kecepatan 0 |
 | `finishSequence()` error `Cannot read properties of undefined (reading 'fadeOut')` di skrip uji | Scene `Kakek` sudah "aktif" tapi `create()` belum selesai, jadi `cameras.main` belum ada | Skrip uji mengecek `s.box && s.cameras.main && !s.done` sebelum memanggil |
+| Layar terasa **kosong**, langit terlalu luas | Desain awal hanya menaruh papan yang benar-benar dipakai; sisanya ruang kosong | Kepadatan dinaikkan ke 11–19% per layar (lihat tabel di atas). 2-2 sengaja tetap 4,9% |
+| Uji `verify.mjs` gagal: **"Lompat penuh — hanya 9px"** | Papan tambahan di baris 13 di atas tanah, tepat di jalur lari pertama dari spawn — kepala pemain membentur papan sehingga lompatannya terpotong | Papan tambahan di baris 11–15 dipindahkan ke baris ≤ 10 (bukan dibuang), jadi kepadatan tetap dan kepala pemain tidak pernah membentur dari tanah |
+| Bot 1-2 gagal (8 kematian di kolom 23) | Papan baru di atas **jurang**: perencana lompat bot memilihnya sebagai target lalu melompat ke arah yang salah | Papan baru di atas kolom jurang dibatasi baris ≤ 10, jadi di luar jangkauan rencana lompat bot |
+| Papan baru menyatu jadi satu platform panjang | Dua papan ditempatkan berdempetan di baris yang sama | Wajib celah ≥ 1 kolom dari papan lain di baris yang sama |
 
 ---
 
@@ -512,8 +629,10 @@ Sesuai spec §10:
 - Tidak ada satu scene per layar (`LevelScene` generik + `data/levels.js`).
 - Tidak ada aset hasil generative AI.
 - Tidak ada `localStorage` untuk state penting (`GameState` objek biasa).
-- Tidak ada monster (spec: hanya jika semua lain selesai — waktu tidak cukup,
-  dan spec menyarankan scope kecil).
+
+Catatan: **monster akhirnya dibuat** (lihat §10) setelah mekanik inti selesai —
+spec membolehkannya sebagai tambahan terakhir. Yang tetap tidak dibuat: boss,
+power-up, dan musuh yang menembak.
 
 ---
 
@@ -558,7 +677,7 @@ Semua pengujian dijalankan dengan Playwright (Chromium) terhadap build nyata.
 |---|---|
 | Validator level (`validate-levels.mjs`) | 10/10 lolos untuk tunas yang berlaku di stage-nya; 2-2 sengaja "JATUH (sesuai desain)" |
 | Keamanan spawn | 0 duri menempel di titik spawn |
-| Suite gabungan (`verify.mjs`) | **41 PASS / 0 FAIL / 0 ERR** |
+| Suite gabungan (`verify.mjs`) | **48 PASS / 0 FAIL / 0 ERR** |
 | Bot keyboard (`botplay.mjs`, fisika asli) | **15/15** level×tunas lolos, 0 error |
 | Playthrough penuh korbankan A | 1-1 → … → ENDING, tanpa error |
 | Playthrough penuh korbankan B | 1-1 → … → ENDING, tanpa error |

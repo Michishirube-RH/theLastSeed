@@ -385,12 +385,34 @@ export default class BootScene extends Phaser.Scene {
       this.textures.addCanvas(key, canvas);
     };
 
-    build('prop_greenhouse', 0, 4, 8, 3);
-    build('prop_deadtree', 12, 5, 4, 2);
-    build('prop_fence', 6, 2, 4, 1);
-    build('prop_hay', 6, 0, 6, 1);
-    build('prop_wilted', 8, 6, 4, 1);
-    build('prop_green', 8, 3, 4, 1);
+    // --- Bangunan & lahan (stage 1: desa & sawah) ---
+    build('prop_greenhouse', 0, 4, 8, 3); // 64-71, 80-87, 96-103
+    build('prop_fence', 6, 2, 4, 1); // 38-41
+    build('prop_hay', 6, 0, 3, 1); // 6-8 (bal jerami)
+    build('prop_haydome', 8, 1, 2, 1); // 24-25 (tumpukan jerami)
+    build('prop_trellis', 6, 1, 2, 1); // 22-23 (para-para hijau)
+
+    // --- Hasil panen & peralatan (stage 1) ---
+    build('prop_pumpkin', 4, 0, 1, 1); // 4
+    build('prop_lantern', 5, 0, 1, 1); // 5 (labu bertopi)
+    build('prop_sunflower', 4, 1, 1, 1); // 20
+    build('prop_shovel', 5, 1, 1, 1); // 21
+    build('prop_watercan', 10, 1, 1, 1); // 26
+    build('prop_bucket', 11, 1, 1, 1); // 27
+    build('prop_pot', 10, 2, 1, 1); // 42 (tanaman di pot)
+    build('prop_vine', 4, 2, 1, 1); // 36 (sulur)
+
+    // --- Tanaman (stage 1-2) ---
+    build('prop_bush', 6, 3, 2, 1); // 54-55
+    build('prop_plants', 8, 3, 2, 1); // 56-57 (tanaman + bunga)
+    build('prop_drygrass', 10, 3, 2, 1); // 58-59 (rumput mengering)
+    build('prop_garden', 8, 4, 4, 1); // 72-75 (kebun kecil)
+
+    // --- Kering & membusuk (stage 2 akhir, stage 3) ---
+    build('prop_crate', 9, 0, 1, 1); // 9 (peti)
+    build('prop_sack', 10, 0, 1, 1); // 10 (karung)
+    build('prop_branch', 8, 6, 4, 1); // 104-107 (ranting kering)
+    build('prop_deadtree', 12, 5, 4, 2); // 92-95, 108-111 (pohon mati)
   }
 
   /** Potong area dari sebuah tekstur, simpan sebagai tekstur baru. */
