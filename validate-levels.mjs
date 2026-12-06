@@ -373,6 +373,142 @@ if (monsterIssues.length) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// PEMERIKSAAN KETERJANGKAUAN PAPAN (sadar head-bonk).
+//
+// solvable() di atas sengaja murah hati: ia mengabaikan tinggi badan pemain.
+// Di game nyata papan yang menggantung 1-5 baris di atas permukaan membuat
+// kepala membentur (lihat NOTES.md), jadi papan bisa "lolos" di validator
+// padahal mustahil dipijak. Itu pernah terjadi: 45 papan di 5 layar hanya
+// menjadi gambar mengambang.
+//
+// Bagian ini mengulang BFS dengan dua koreksi:
+//   1. Titik lompat harus kolom yang tidak terhalang papan di atasnya
+//      (baris rS-5 .. rS-1) — kalau terhalang, kepala membentur.
+//   2. Untuk mendarat di papan yang lebih tinggi, pemain harus melompat dari
+//      kolom DI SAMPING papan itu, bukan dari bawahnya.
+// ---------------------------------------------------------------------------
+const HEAD_CLEAR_ROWS = 5; // papan di rS-5..rS-1 membentur kepala
+
+const solidAt = (g, r, c) =>
+  r >= 0 && r < ROWS && c >= 0 && c < COLS &&
+  (g[r][c] === '#' || g[r][c] === '=' || g[r][c] === '-');
+
+/** Ada papan di atas kolom ini yang akan membentur kepala saat melompat? */
+function headBlocked(g, r, c) {
+  for (let rr = r - HEAD_CLEAR_ROWS; rr <= r - 1; rr++) if (solidAt(g, rr, c)) return true;
+  return false;
+}
+
+/** Permukaan pijak: { r, c0, c1 } dari grid + crumble + mover. */
+function platformsOf(level) {
+  const g = level.tiles;
+  const out = [];
+  for (let r = 0; r < ROWS; r++) {
+    let start = -1;
+    for (let c = 0; c <= COLS; c++) {
+      const top = c < COLS && solidAt(g, r, c) && !(r > 0 && solidAt(g, r - 1, c));
+      if (top && start < 0) start = c;
+      if (!top && start >= 0) {
+        out.push({ r, c0: start, c1: c - 1, kind: 'grid' });
+        start = -1;
+      }
+    }
+  }
+  for (const cr of level.crumbles || []) out.push({ r: cr.r, c0: cr.c0, c1: cr.c1, kind: 'crumble' });
+  for (const mv of level.movers || []) out.push({ r: mv.r, c0: mv.c0, c1: mv.c1, kind: 'mover' });
+  return out;
+}
+
+/** Bisa lompat dari kolom `tc` di permukaan `s` ke permukaan `t`? */
+function hopOk(s, t, stats, tc) {
+  const caps = jumpCaps(stats);
+  const rise = (s.r - t.r) * TILE;
+  const px = tc * TILE + TILE / 2;
+  const tL = t.c0 * TILE;
+  const tR = (t.c1 + 1) * TILE;
+  const gap = px < tL ? tL - px : px > tR ? px - tR : 0;
+
+  if (rise <= 0) return gap <= caps.dist; // turun / sama rata
+  if (rise > caps.rise) return false; // terlalu tinggi
+  if (gap < BODY_W / 2) return false; // papan tepat di atas kepala -> bentur
+
+  const v = Math.abs(stats.jump);
+  const disc = v * v - 2 * G * rise;
+  if (disc < 0) return false;
+  const tMax = (v + Math.sqrt(disc)) / G;
+  return gap <= stats.speed * tMax;
+}
+
+/** Kolom kandidat untuk bertolak dari `s` menuju `t`.
+ *
+ * Pemain boleh BERJALAN di sepanjang permukaan lalu melompat dari kolom mana
+ * pun, bukan hanya dari ujungnya. Model yang hanya mencoba ujung membuat papan
+ * yang sebenarnya terjangkau terlihat mustahil — itu membuat alat ini memberi
+ * alarm palsu dan menyembunyikan masalah yang sebenarnya.
+ */
+function takeoffColumns(s, t) {
+  const set = new Set();
+  for (let c = s.c0; c <= s.c1; c++) set.add(c);
+  return [...set];
+}
+
+/** Himpunan permukaan yang bisa dicapai dari spawn (sadar head-bonk). */
+function reachableSet(level, stats) {
+  const g = level.tiles;
+  const plats = platformsOf(level);
+  const start = plats.filter(
+    (p) => p.r === level.spawn.r && p.c0 <= level.spawn.c && p.c1 >= level.spawn.c
+  );
+  const seen = new Set(start);
+  const queue = [...start];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const next of plats) {
+      if (seen.has(next)) continue;
+      const ok = takeoffColumns(cur, next).some(
+        (tc) => !headBlocked(g, cur.r, tc) && hopOk(cur, next, stats, tc)
+      );
+      if (ok) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return { plats, seen };
+}
+
+const reachIssues = [];
+let reachTotal = 0;
+
+for (const level of LEVELS) {
+  if (level.pit) continue; // 2-2: seluruh tengahnya jurang, memang tak terjangkau
+  const isDefaultStage = level.stage === 1 || level.name === '2-1';
+  const kinds = isDefaultStage ? ['default'] : ['A', 'B'];
+
+  for (const k of kinds) {
+    const { plats, seen } = reachableSet(level, STATS[k]);
+    const unreachable = plats.filter((p) => !seen.has(p));
+    reachTotal += plats.length;
+    if (!unreachable.length) continue;
+
+    const tiles = unreachable.reduce((n, p) => n + (p.c1 - p.c0 + 1), 0);
+    reachIssues.push(
+      `${level.name} [${k}]: ${unreachable.length} papan tak terjangkau (${tiles} tile) -> ` +
+        unreachable.map((p) => `r${p.r}c${p.c0}-${p.c1}`).join(' ')
+    );
+  }
+}
+
+if (reachIssues.length) {
+  console.log('\n❌ PAPAN YANG TIDAK BISA DIPIJAK:');
+  reachIssues.forEach((s) => console.log('   ' + s));
+  console.log('   (papan ini hanya hiasan mengambang; pemain akan mencoba melompatinya)');
+  allOk = false;
+} else {
+  console.log(`\n✅ Semua ${reachTotal} permukaan pijak bisa dijangkau dari spawn.`);
+}
+
 console.log(
   allOk
     ? '\n✅ SEMUA LAYAR LOLOS untuk tunas yang berlaku di stage-nya.'
