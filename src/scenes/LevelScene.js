@@ -848,10 +848,12 @@ export default class LevelScene extends Phaser.Scene {
   /**
    * Dipanggil ChoiceScene setelah pemain memilih.
    *
-   * Urutan (sesuai konsep baru):
+   * Urutan:
    *   1. Tunas yang dipilih TERBANG dari Araksa ke tengah jurang.
-   *   2. Setelah sampai, jembatan terbangun di titik itu.
-   *   3. Araksa & tunas yang tersisa muncul kembali di tepi jurang.
+   *   2. Popup KANVAS (BridgeBuildScene) muncul — pemain menyusun papannya
+   *      sendiri dengan drag & drop.
+   *   3. Setelah kanvas penuh, popup menutup dan jembatan muncul di level
+   *      (lihat onBridgeAssembled).
    */
   onSacrificeChosen() {
     this.scene.resume();
@@ -869,23 +871,11 @@ export default class LevelScene extends Phaser.Scene {
     this.player.setPosition(colToX(leftCol) - TILE * 0.9, GROUND_Y);
     this.player.setVelocity(0, 0);
 
+    // Buka popup kanvas penyusunan jembatan.
     const finish = () => {
-      this.spawnBridge(true);
-      GameState.bridgeBuilt = true;
-
-      this.player.setVisible(true);
-      this.player.body.enable = true;
-      this.player.isDead = false;
-      this.player.refillWither();
-      this.witherShakeStarted = false;
-      this.transitioning = false;
-
-      // Tunas yang tersisa kembali mengikuti Araksa.
-      this.companions = this.companions.filter((c) => c !== victim);
-      for (const c of this.companions) c.follow(this.player, 0);
-
-      // Tunas yang dikorbankan hilang permanen.
-      if (victim) victim.setVisible(false);
+      this.scene.launch('BridgeBuild', { kind });
+      this.scene.bringToTop('BridgeBuild');
+      this.pauseForOverlay();
     };
 
     if (victim) {
@@ -893,6 +883,31 @@ export default class LevelScene extends Phaser.Scene {
     } else {
       finish();
     }
+  }
+
+  /**
+   * Dipanggil BridgeBuildScene setelah seluruh papan terpasang di kanvas.
+   * Baru di sini jembatan benar-benar dibuat di dunia level.
+   */
+  onBridgeAssembled(kind) {
+    this.spawnBridge(true);
+    GameState.bridgeBuilt = true;
+
+    const victim = this.companions.find((c) => c.kind === (GameState.sacrificed || kind));
+
+    this.player.setVisible(true);
+    this.player.body.enable = true;
+    this.player.isDead = false;
+    this.player.refillWither();
+    this.witherShakeStarted = false;
+    this.transitioning = false;
+
+    // Tunas yang tersisa kembali mengikuti Araksa.
+    this.companions = this.companions.filter((c) => c !== victim);
+    for (const c of this.companions) c.follow(this.player, 0);
+
+    // Tunas yang dikorbankan hilang permanen.
+    if (victim) victim.setVisible(false);
   }
 
   // =====================================================================

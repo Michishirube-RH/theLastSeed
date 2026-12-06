@@ -319,7 +319,40 @@ async function clearOverlays(p) {
 
   // Pilih A (korban A, sisa B).
   await p.evaluate(() => window.__game.scene.getScene('Choice').pick('A'));
-  await p.waitForTimeout(4200);
+
+  // Popup kanvas penyusunan jembatan harus muncul sebelum jembatan ada.
+  let sawBuild = false;
+  for (let i = 0; i < 30; i++) {
+    const keys = await p.evaluate(() =>
+      window.__game.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key)
+    );
+    if (keys.includes('BridgeBuild')) {
+      sawBuild = true;
+      break;
+    }
+    await p.waitForTimeout(200);
+  }
+  sawBuild
+    ? ok('Popup kanvas penyusunan jembatan muncul', 'BridgeBuild aktif')
+    : no('Popup kanvas jembatan', 'tidak muncul');
+
+  // Jembatan BELUM boleh ada selama kanvas masih kosong.
+  const beforeAssemble = await p.evaluate(() => {
+    const s = window.__game.scene.getScene('Level');
+    const b = window.__game.scene.getScene('BridgeBuild');
+    return {
+      bridge: !!s.bridge,
+      filled: b ? b.filled : -1,
+      slots: b ? b.slotCount : -1,
+    };
+  });
+  !beforeAssemble.bridge && beforeAssemble.filled === 0
+    ? ok('Jembatan belum jadi sebelum disusun', `0/${beforeAssemble.slots} papan`)
+    : no('Jembatan keburu jadi', JSON.stringify(beforeAssemble));
+
+  // Susun seluruh papan di kanvas.
+  await p.evaluate(() => window.__game.scene.getScene('BridgeBuild').completeAll());
+  await p.waitForTimeout(1400);
 
   const afterSac = await p.evaluate(() => {
     const s = window.__game.scene.getScene('Level');
@@ -448,6 +481,14 @@ for (const kind of ['A', 'B']) {
       visited.push('PILIH');
       await p.evaluate((k) => window.__game.scene.getScene('Choice').pick(k), kind);
       await p.waitForTimeout(2600);
+      continue;
+    }
+
+    // Susun jembatan di popup kanvas.
+    if (info.keys.includes('BridgeBuild')) {
+      visited.push('SUSUN');
+      await p.evaluate(() => window.__game.scene.getScene('BridgeBuild').completeAll());
+      await p.waitForTimeout(1800);
       continue;
     }
 

@@ -4,6 +4,7 @@ import BootScene from './scenes/BootScene.js';
 import MenuScene from './scenes/MenuScene.js';
 import StoryScene from './scenes/StoryScene.js';
 import KakekScene from './scenes/KakekScene.js';
+import BridgeBuildScene from './scenes/BridgeBuildScene.js';
 import LevelScene from './scenes/LevelScene.js';
 import ChoiceScene from './scenes/ChoiceScene.js';
 import EndingScene from './scenes/EndingScene.js';
@@ -33,7 +34,16 @@ const config = {
       fixedStep: true,
     },
   },
-  scene: [BootScene, MenuScene, StoryScene, KakekScene, LevelScene, ChoiceScene, EndingScene],
+  scene: [
+    BootScene,
+    MenuScene,
+    StoryScene,
+    KakekScene,
+    LevelScene,
+    BridgeBuildScene,
+    ChoiceScene,
+    EndingScene,
+  ],
 };
 
 const game = new Phaser.Game(config);

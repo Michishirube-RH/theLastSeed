@@ -121,16 +121,31 @@ bukan sekadar ganti sprite.
 `Bridge` membuat `Zone` dengan static body setinggi 16 px yang permukaan
 atasnya **tepat** di `GROUND_Y`, supaya pemain tidak tersandung saat menyeberang.
 
-Visualnya disusun di `<canvas>` (bukan tumpukan sprite): papan kayu tile 62/63
-digambar berdampingan selebar jurang, ditambah garis sambungan antar papan,
-paku, tebal papan, tiang penyangga, tiang ujung, dan rail warna tunas. Hasil
-canvas didaftarkan sebagai satu tekstur `bridge_<lebar>_<warna>` (mis.
-`bridge_540_2f6b2f`), lalu dipasang sebagai satu `Image`.
+#### 8a. Popup kanvas penyusunan (BridgeBuildScene)
+Jembatan **tidak** langsung jadi. Setelah tunas korban terbang ke tengah
+jurang, muncul popup kanvas (`BridgeBuildScene`):
 
-Animasi "dibangun" memakai `setCrop` yang dibuka dari kiri ke kanan (680 ms)
-plus garis terang di ujung depan — jadi terlihat papan terpasang bertahap,
-bukan fade-in serentak seperti versi lama. Tekstur dibuang di
-`destroyBridge()` supaya tidak menumpuk saat level diulang.
+1. Kanvas berisi 6 celah bergaris putus-putus.
+2. Di bawahnya ada tumpukan 6 papan kayu yang bisa **di-drag**.
+3. Pemain menyeret papan ke celah (snap radius 52 px); kalau dilepas di luar
+   celah, papan kembali ke tumpukan.
+4. `Space` = pasang satu papan berikutnya (jalur alternatif tanpa mouse).
+5. Setelah 6/6 terpasang, popup berkilat lalu menutup, dan **baru** jembatan
+   dibuat di level lewat `LevelScene.onBridgeAssembled()`.
+
+Alasan desain: jembatan adalah hasil tunas yang dikorbankan, jadi pemain
+menyusunnya sendiri — bukan transisi otomatis. Skrip uji memakai
+`BridgeBuildScene.completeAll()` supaya tidak perlu meniru drag mouse.
+
+#### 8b. Visual jembatan disusun di `<canvas>`
+Visualnya digambar ke `<canvas>`, bukan tumpukan sprite: papan kayu tile 62/63
+berdampingan selebar jurang, ditambah garis sambungan, paku, tebal papan,
+tiang penyangga, tiang ujung, dan rail warna tunas. Hasil canvas didaftarkan
+sebagai satu tekstur `bridge_<lebar>_<warna>` (mis. `bridge_540_2f6b2f`).
+
+Animasi "dipasang" memakai `setCrop` yang dibuka kiri ke kanan (680 ms) plus
+garis terang di ujung depan. Tekstur dibuang di `destroyBridge()` supaya tidak
+menumpuk saat level diulang.
 
 Versi lama memakai `c_kayu3` (crop `kayu3.png`) yang ternyata gambar
 **tumpukan log**, bukan papan — hasilnya terlihat seperti onggokan kayu.
@@ -456,7 +471,7 @@ Semua pengujian dijalankan dengan Playwright (Chromium) terhadap build nyata.
 |---|---|
 | Validator level (`validate-levels.mjs`) | 10/10 lolos untuk tunas yang berlaku di stage-nya; 2-2 sengaja "JATUH (sesuai desain)" |
 | Keamanan spawn | 0 duri menempel di titik spawn |
-| Suite gabungan (`verify.mjs`) | **36 PASS / 0 FAIL / 0 ERR** |
+| Suite gabungan (`verify.mjs`) | **38 PASS / 0 FAIL / 0 ERR** |
 | Bot keyboard (`botplay.mjs`, fisika asli) | **15/15** level×tunas lolos, 0 error |
 | Playthrough penuh korbankan A | 1-1 → … → ENDING, tanpa error |
 | Playthrough penuh korbankan B | 1-1 → … → ENDING, tanpa error |

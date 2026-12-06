@@ -76,6 +76,7 @@ Zip siap kumpul: `TUNAS.zip` (berisi `index.html`, `NOTES.md`, `CREDITS.md`).
 | Ulang level | `R` |
 | Lanjut dialog / cerita | `Space`, `Enter`, `E`, atau klik |
 | Pilih tunas (A/B) | `A` / `B` atau `←` / `→` |
+| Susun jembatan (popup kanvas) | Drag papan dengan mouse, atau `Space` untuk pasang cepat |
 | Mulai game dari menu | `Enter` atau `Space` |
 
 ## 6. Skrip uji
@@ -83,7 +84,7 @@ Zip siap kumpul: `TUNAS.zip` (berisi `index.html`, `NOTES.md`, `CREDITS.md`).
 | Perintah | Yang diperiksa | Butuh dev server? |
 |---|---|---|
 | `node validate-levels.mjs` | Semua level bisa diselesaikan + tidak ada duri di titik spawn | Tidak |
-| `node verify.mjs` | 36 cek: boot, tileset, sprite, 10 level, fisika, UI | **Ya** (port 5175) |
+| `node verify.mjs` | 38 cek: boot, tileset, sprite, 10 level, fisika, UI, kanvas jembatan | **Ya** (port 5175) |
 | `node botplay.mjs` | Bot keyboard memainkan 15 sesi (semua level & tunas) | **Ya** (port 5175) |
 
 Contoh menjalankan satu level saja (PowerShell):
@@ -101,7 +102,7 @@ $env:TRACE='1'; $env:ONLY='1-2'; node botplay.mjs
 Hasil yang diharapkan:
 
 - `validate-levels.mjs` → `✅ SEMUA LAYAR LOLOS`
-- `verify.mjs` → `PASS 36  FAIL 0  ERR 0`
+- `verify.mjs` → `PASS 38  FAIL 0  ERR 0`
 - `botplay.mjs` → semua baris `LOLOS`, `ERRORS: 0`
 
 `verify.mjs` juga menulis ringkasan ke `verify-result.json`.
@@ -123,7 +124,7 @@ Hasil yang diharapkan:
 │  │  ├─ assets.js          # daftar gambar & crop
 │  │  └─ story.js           # teks cerita
 │  ├─ objects/              # Player, Hazard, Bridge, platform, Companion
-│  ├─ scenes/               # Boot, Menu, Level, Story, Kakek, Choice, Ending
+│  ├─ scenes/               # Boot, Menu, Level, Story, Kakek, BridgeBuild, Choice, Ending
 │  └─ ui/                   # DialogueBox, WitherBar, AudioManager
 ├─ assets/                  # SEMUA aset di satu tempat
 │  ├─ game/                 # file yang di-import build (gambar + araksa/)
