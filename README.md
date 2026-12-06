@@ -1,15 +1,175 @@
-# theLastSeed
+# theLastSeed (TUNAS)
 
-Game platformer 2D (Phaser 3) tentang tunas terakhir di dunia yang mengering.
+Game platformer 2D berbasis **Phaser 3** tentang tunas terakhir di dunia yang
+mengering. Dibuat untuk Gamitech Game Jam 2026.
 
-## Menjalankan
+- Build akhir berupa **satu file HTML** (`dist/index.html`) yang bisa dibuka
+  langsung lewat `file://` (klik dua kali), tanpa server.
+- Semua aset dunia memakai tileset Kenney *Pixel Platformer: Farm Expansion*
+  (CC0). Daftar lengkap ada di [`CREDITS.md`](CREDITS.md).
 
-- Build siap pakai: buka `TUNAS.zip`, lalu jalankan `index.html` (bisa lewat `file://`).
-- Pengembangan: `npm install` lalu `npm run dev`.
+---
 
-## Struktur singkat
+## 1. Prasyarat
 
-- `src/` — kode game (scene, objek, data level).
-- `kenney/` — tileset Kenney "Pixel Platformer: Farm Expansion" (CC0).
-- `NOTES.md` — catatan desain level & revisi.
-- `CREDITS.md` — daftar aset dan lisensi.
+| Kebutuhan | Versi | Catatan |
+|---|---|---|
+| Node.js | 18 atau lebih baru | Vite 5 tidak jalan di Node lama |
+| npm | ikut Node | dipakai untuk install & build |
+| Chromium (Playwright) | opsional | hanya untuk skrip uji otomatis |
+
+Cek versi:
+
+```bash
+node -v
+npm -v
+```
+
+## 2. Instalasi
+
+```bash
+npm install
+```
+
+Kalau ingin menjalankan skrip uji (`verify.mjs`, `botplay.mjs`), pasang browser
+Playwright sekali saja:
+
+```bash
+npx playwright install chromium
+```
+
+## 3. Menjalankan saat pengembangan
+
+```bash
+npm run dev -- --port 5175
+```
+
+Lalu buka **http://127.0.0.1:5175/**.
+
+> Kenapa 5175? `vite.config.js` memakai port 5173, tetapi `verify.mjs` dan
+> `botplay.mjs` menulis URL `http://127.0.0.1:5175/`. Kalau hanya ingin main,
+> `npm run dev` biasa (port 5173) juga boleh.
+
+## 4. Build
+
+```bash
+npm run build
+```
+
+Hasilnya:
+
+```
+dist/index.html   <- satu file, semua JS + gambar sudah di-inline
+```
+
+Buka `dist/index.html` dengan klik dua kali. Tidak perlu server dan tidak perlu
+`npm run preview`.
+
+Zip siap kumpul: `TUNAS.zip` (berisi `index.html`, `NOTES.md`, `CREDITS.md`).
+
+## 5. Kontrol
+
+| Aksi | Tombol |
+|---|---|
+| Jalan kiri / kanan | `A` / `D` atau `←` / `→` |
+| Lompat (tahan untuk lebih tinggi) | `W`, `↑`, atau `Space` |
+| Ulang level | `R` |
+| Lanjut dialog / cerita | `Space`, `Enter`, `E`, atau klik |
+| Pilih tunas (A/B) | `A` / `B` atau `←` / `→` |
+| Mulai game dari menu | `Enter` atau `Space` |
+
+## 6. Skrip uji
+
+| Perintah | Yang diperiksa | Butuh dev server? |
+|---|---|---|
+| `node validate-levels.mjs` | Semua level bisa diselesaikan + tidak ada duri di titik spawn | Tidak |
+| `node verify.mjs` | 35 cek: boot, tileset, sprite, 10 level, fisika, UI | **Ya** (port 5175) |
+| `node botplay.mjs` | Bot keyboard memainkan 15 sesi (semua level & tunas) | **Ya** (port 5175) |
+
+Contoh menjalankan satu level saja (PowerShell):
+
+```powershell
+$env:ONLY='1-2'; node botplay.mjs
+```
+
+Lihat log lompatan bot (debug):
+
+```powershell
+$env:TRACE='1'; $env:ONLY='1-2'; node botplay.mjs
+```
+
+Hasil yang diharapkan:
+
+- `validate-levels.mjs` → `✅ SEMUA LAYAR LOLOS`
+- `verify.mjs` → `PASS 35  FAIL 0  ERR 0`
+- `botplay.mjs` → semua baris `LOLOS`, `ERRORS: 0`
+
+`verify.mjs` juga menulis ringkasan ke `verify-result.json`.
+
+## 7. Struktur proyek
+
+```
+.
+├─ index.html               # entry Vite (dev)
+├─ vite.config.js           # build single-file (vite-plugin-singlefile)
+├─ package.json
+├─ src/
+│  ├─ main.js               # konfigurasi Phaser & daftar scene
+│  ├─ config.js             # GAME_W/H, PHYSICS, STATS, COLORS, DEPTH
+│  ├─ GameState.js          # state antar-scene (tunas, cerita, pilihan)
+│  ├─ data/
+│  │  ├─ levels.js          # grid 10 level (32×18), spawn, goal, duri
+│  │  ├─ tileset.js         # katalog tile Kenney + kredit aset
+│  │  ├─ assets.js          # daftar gambar & crop
+│  │  └─ story.js           # teks cerita
+│  ├─ objects/              # Player, Hazard, Bridge, platform, Companion
+│  ├─ scenes/               # Boot, Menu, Level, Story, Kakek, Choice, Ending
+│  └─ ui/                   # DialogueBox, WitherBar, AudioManager
+├─ kenney/                  # tileset sumber (CC0)
+├─ mc/                      # sprite karakter
+├─ background stage 1/      # aset latar lama (masih dipakai stage lain)
+├─ background stage 3/
+├─ dist/index.html          # hasil build (tidak di-commit)
+├─ TUNAS.zip                # paket build siap kumpul
+├─ validate-levels.mjs
+├─ verify.mjs
+├─ botplay.mjs
+├─ NOTES.md                 # catatan desain & revisi level
+└─ CREDITS.md               # daftar aset & lisensi
+```
+
+## 8. Menambah / mengubah level
+
+Level disimpan sebagai grid teks 32 kolom × 18 baris di `src/data/levels.js`:
+
+| Karakter | Arti |
+|---|---|
+| `#` | tanah permukaan (rumput) |
+| `=` | isi tanah |
+| `-` | platform kayu (bisa dipijak) |
+| `.` | kosong |
+
+`spawn`, `goal`, dan `hazards` (`{ c, r }`) ditulis terpisah di objek level.
+Setelah mengubah level, selalu jalankan:
+
+```bash
+node validate-levels.mjs
+```
+
+## 9. Aset & lisensi
+
+- **Tileset**: Kenney — *Pixel Platformer: Farm Expansion* (CC0).
+  Nomor tile yang dipakai didokumentasikan di komentar `src/data/tileset.js`
+  dan `src/scenes/BootScene.js`.
+- **Karakter & latar lain**: lihat [`CREDITS.md`](CREDITS.md).
+- Tidak ada aset hasil AI generatif.
+
+## 10. Masalah umum
+
+| Gejala | Penyebab & solusi |
+|---|---|
+| Layar putih saat buka `index.html` | Itu `index.html` root (butuh Vite). Pakai `dist/index.html` hasil `npm run build` |
+| `verify`/`botplay` gagal connect | Dev server belum jalan atau bukan di port 5175. Jalankan `npm run dev -- --port 5175` |
+| `Executable doesn't exist` (Playwright) | Belum install browser: `npx playwright install chromium` |
+| Perubahan level tidak terlihat | Build belum diperbarui: `npm run build`, lalu buka ulang `dist/index.html` |
+| Suara tidak keluar | Browser memblokir audio sebelum interaksi pertama; klik/tekan tombol dulu |
