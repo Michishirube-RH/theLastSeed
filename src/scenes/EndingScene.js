@@ -450,7 +450,7 @@ export default class EndingScene extends Phaser.Scene {
       .text(
         GAME_W / 2,
         GAME_H - 26,
-        'TUNAS — Gamitech Game Jam 2026  •  aset latar oleh kontributor pihak ketiga (lihat CREDITS.md)',
+        'The Last Seed — Gamitech Game Jam 2026  •  aset latar oleh kontributor pihak ketiga (lihat CREDITS.md)',
         {
           fontFamily: 'monospace',
           fontSize: '10px',
