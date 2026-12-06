@@ -70,19 +70,6 @@ export default class MenuScene extends Phaser.Scene {
     this.makeButton(GAME_W / 2, 320, 'MULAI', () => this.startGame());
     this.makeButton(GAME_W / 2, 386, 'KREDIT', () => this.showCredits());
 
-    // Petunjuk kontrol: dulu 12px alpha 0.6 dan tidak menyebut tombol R
-    // (ulang level) yang sebenarnya aktif di dalam game.
-    this.add
-      .text(GAME_W / 2, GAME_H - 28, 'A D / Panah = jalan  •  Spasi = lompat  •  R = ulang  •  F = layar penuh  •  M = suara', {
-        fontFamily: 'monospace',
-        fontSize: '12px',
-        color: '#ffeedd',
-        backgroundColor: '#2b1a0899',
-        padding: { x: 10, y: 4 },
-      })
-      .setOrigin(0.5)
-      .setDepth(6);
-
     // Tunas kecil menghias judul.
     if (this.textures.exists('tex_tunasA')) {
       const a = this.add.image(GAME_W / 2 - 250, 320, 'tex_tunasA').setScale(1.6);
