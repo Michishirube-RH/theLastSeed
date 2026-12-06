@@ -264,6 +264,107 @@ if (spawnIssues.length) {
   console.log('\n✅ Tidak ada duri yang menempel di titik spawn.');
 }
 
+// ---------------------------------------------------------------------------
+// PEMERIKSAAN MONSTER (Mushroom).
+//
+//   1. Monster hanya boleh ada di layar yang ditentukan: 1-2, 2-3, 3-3.
+//   2. Monster harus berdiri di atas tile padat ('#', '=', '-').
+//   3. Monster minimal 2 tile dari spawn, supaya pemain tidak langsung mati
+//      begitu respawn (sama seperti aturan duri di atas).
+//   4. Rentang patroli tidak boleh melewati tepi platform — kalau tidak,
+//      monster berjalan lalu jatuh ke jurang.
+// ---------------------------------------------------------------------------
+const MONSTER_LEVELS = new Set(['1-2', '2-3', '3-3']);
+const monsterIssues = [];
+let monsterCount = 0;
+
+const isSolid = (ch) => ch === '#' || ch === '=' || ch === '-';
+
+for (const level of LEVELS) {
+  const list = level.monsters || [];
+  if (list.length && !MONSTER_LEVELS.has(level.name)) {
+    monsterIssues.push(`${level.name}: monster tidak diizinkan di layar ini`);
+  }
+  if (!list.length) continue;
+
+  const spawnX = level.spawn.c * TILE + TILE / 2;
+
+  for (const m of list) {
+    monsterCount++;
+
+    // (2) berdiri di atas tile padat
+    const below = level.tiles[m.r] ? level.tiles[m.r][m.c] : undefined;
+    if (!isSolid(below)) {
+      monsterIssues.push(
+        `${level.name}: monster di (c${m.c}, r${m.r}) tidak berdiri di tile padat (dapat '${below}')`
+      );
+      continue;
+    }
+
+    // (3) jarak aman dari spawn
+    const mx = m.c * TILE + TILE / 2;
+    const dist = Math.abs(mx - spawnX);
+    if (dist < SPAWN_SAFE_TILES * TILE) {
+      monsterIssues.push(
+        `${level.name}: monster di kolom ${m.c} hanya ${dist}px dari spawn (minimal ${SPAWN_SAFE_TILES * TILE}px)`
+      );
+    }
+
+    // (4) rentang patroli harus di dalam platform yang sama
+    const range = m.range ?? 2;
+    const half = Math.max(0, range - 1) / 2;
+    let lo = m.c - half;
+    let hi = m.c + half;
+    let left = m.c;
+    while (left - 1 >= 0 && isSolid(level.tiles[m.r][left - 1])) left--;
+    let right = m.c;
+    while (right + 1 < COLS && isSolid(level.tiles[m.r][right + 1])) right++;
+    lo = Math.max(lo, left);
+    hi = Math.min(hi, right);
+    if (hi < m.c || lo > m.c) {
+      monsterIssues.push(
+        `${level.name}: rentang patroli monster c${m.c} keluar dari platform c${left}-${right}`
+      );
+    }
+
+    // (5) rentang patroli tidak boleh menutupi zona goal — kalau tidak,
+    // pemain bisa mati tepat saat hendak menyentuh goal.
+    const pMinX = lo * TILE;
+    const pMaxX = (hi + 1) * TILE;
+    const gx0 = level.goal.c * TILE;
+    const gx1 = (level.goal.c + level.goal.w) * TILE;
+    if (pMaxX > gx0 && pMinX < gx1) {
+      monsterIssues.push(
+        `${level.name}: patroli monster c${m.c} (x ${pMinX}-${pMaxX}) menutupi zona goal (x ${gx0}-${gx1})`
+      );
+    }
+
+    // (6) rentang patroli tidak boleh menyentuh rute platform bergerak —
+    // pemain yang berdiri di papan akan mati sebelum sempat mendarat.
+    for (const mv of level.movers || []) {
+      if (mv.r !== m.r) continue;
+      const w = (mv.c1 - mv.c0 + 1) * TILE;
+      const base = mv.c0 * TILE;
+      const d = mv.dist * TILE;
+      const mMinX = mv.axis === 'x' ? base - d : base;
+      const mMaxX = mv.axis === 'x' ? base + w + d : base + w;
+      if (pMaxX > mMinX && pMinX < mMaxX) {
+        monsterIssues.push(
+          `${level.name}: patroli monster c${m.c} (x ${pMinX}-${pMaxX}) bertabrakan dengan rute papan bergerak (x ${mMinX}-${mMaxX})`
+        );
+      }
+    }
+  }
+}
+
+if (monsterIssues.length) {
+  console.log('\n❌ MASALAH MONSTER:');
+  monsterIssues.forEach((s) => console.log('   ' + s));
+  allOk = false;
+} else {
+  console.log(`\n✅ ${monsterCount} monster valid (hanya di 1-2, 2-3, 3-3; aman dari spawn & jurang).`);
+}
+
 console.log(
   allOk
     ? '\n✅ SEMUA LAYAR LOLOS untuk tunas yang berlaku di stage-nya.'

@@ -7,3 +7,9 @@ test-shots/
 # Artefak hasil menjalankan skrip uji — bukan bagian dari submission.
 verify-result.json
 tmp-*
+shot-*.png
+
+# Paket aset mentah pihak ketiga. Lisensinya mengizinkan pemakaian di dalam
+# game, tapi TIDAK mengizinkan paketnya didistribusikan ulang. Yang di-commit
+# hanya 3 sprite yang benar-benar dipakai (assets/monsters/mushroom/).
+assets/Forest_Monsters_FREE/

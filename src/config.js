@@ -30,6 +30,10 @@ export const PHYSICS = {
 
   // Variable jump height: lepas tombol saat masih naik.
   jumpCutMul: 0.45,
+
+  // Pantulan setelah menginjak monster (px/detik). Cukup kecil supaya pemain
+  // tidak terlempar ke duri di atasnya, tapi cukup terasa sebagai konfirmasi.
+  stompBounce: 300,
 };
 
 /**

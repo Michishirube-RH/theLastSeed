@@ -293,9 +293,24 @@ await p.evaluate(() => {
       if (x1 > pl.x - 10 && x0 < pl.x + 90) crumbleAhead = true;
     }
 
+    // --- 6. Monster di depan (Mushroom) ---
+    // Monster membunuh kalau disentuh dari samping, jadi bot harus melompat
+    // saat monster sudah dekat. Kalau ternyata mendarat di atasnya, itu justru
+    // stomp yang sah — jadi melompat selalu aman untuk kedua kasus.
+    let monsterDist = 999;
+    for (const mon of lv.monsters || []) {
+      if (!mon.active || !mon.alive || mon.dying) continue;
+      const dx = mon.x - pl.x;
+      if (dx < -24) continue; // sudah terlewat
+      // Hanya monster yang sebaris dengan kaki pemain (bukan yang di atas).
+      if (Math.abs(mon.body.bottom - pl.y) > 34) continue;
+      monsterDist = Math.min(monsterDist, dx);
+    }
+
     const wantJump =
       onFloor &&
-      (gapDist < 20 || wallAhead || aboveAhead || spikeDist < 60 || crumbleAhead);
+      (gapDist < 20 || wallAhead || aboveAhead || spikeDist < 60 || crumbleAhead ||
+        monsterDist < 62);
 
     // Tahan lompat sesuai lebar celah, lalu lepas. Ini memakai variable jump
     // yang sama seperti pemain manusia: celah sempit = tap singkat.

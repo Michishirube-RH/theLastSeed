@@ -12,6 +12,10 @@ import {
   NPC_ORDER,
   NPC_FRAME_W,
   NPC_FRAME_H,
+  MUSH,
+  MUSH_FRAME_W,
+  MUSH_FRAME_H,
+  MUSH_ANIMS,
 } from '../data/assets.js';
 import {
   TILESET_KEY,
@@ -44,6 +48,10 @@ function sampleGradient(stops, t) {
  * - Membuat placeholder Graphics untuk aset yang belum ada.
  * - Kalau sebuah file gagal dimuat, game TETAP jalan (fallback kotak warna).
  */
+
+/** Key gambar monster yang harus dimuat sebagai spritesheet, bukan image. */
+const MUSH_SET = new Set([MUSH.idle, MUSH.run, MUSH.die]);
+
 export default class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -82,7 +90,18 @@ export default class BootScene extends Phaser.Scene {
     // Muat semua gambar yang terdaftar (kecuali tileset — dimuat khusus).
     for (const [key, path] of Object.entries(IMAGES)) {
       if (key === TILESET_KEY) continue;
+      // Monster Mushroom dimuat sebagai spritesheet (80x64 per frame).
+      if (MUSH_SET.has(key)) continue;
       this.load.image(key, path);
+    }
+
+    // Monster Mushroom: 3 spritesheet terpisah (idle / run / die).
+    for (const key of MUSH_SET) {
+      if (!IMAGES[key]) continue;
+      this.load.spritesheet(key, IMAGES[key], {
+        frameWidth: MUSH_FRAME_W,
+        frameHeight: MUSH_FRAME_H,
+      });
     }
 
     // Tileset Kenney: muat sebagai spritesheet 18x18 supaya bisa dipotong
@@ -106,6 +125,8 @@ export default class BootScene extends Phaser.Scene {
     // --- Spritesheet NPC Kakek (dari assets/npc/) ---
     this.makeNpcSheet();
     this.makeAraksaAnims();
+    // --- Animasi monster Mushroom (dari assets/monsters/mushroom/) ---
+    this.makeMonsterAnims();
 
     // --- Tileset tanpa bingkai (supaya tanah tidak bergaris) ---
     this.makeCleanTileset();
@@ -199,6 +220,25 @@ export default class BootScene extends Phaser.Scene {
       this.anims.create({
         key,
         frames: def.frames.map((f) => ({ key: def.key, frame: f })),
+        frameRate: def.frameRate,
+        repeat: def.repeat,
+      });
+    }
+  }
+
+  /**
+   * Daftarkan animasi monster Mushroom (idle / run / die).
+   *
+   * Ketiga spritesheet sudah 80x64 per frame dan dimuat langsung oleh
+   * `load.spritesheet`, jadi di sini hanya perlu membuat definisi animasinya.
+   */
+  makeMonsterAnims() {
+    for (const [key, def] of Object.entries(MUSH_ANIMS)) {
+      if (!this.textures.exists(def.key)) continue;
+      if (this.anims.exists(key)) this.anims.remove(key);
+      this.anims.create({
+        key,
+        frames: this.anims.generateFrameNumbers(def.key, { start: 0 }),
         frameRate: def.frameRate,
         repeat: def.repeat,
       });

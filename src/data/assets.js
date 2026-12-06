@@ -16,10 +16,14 @@
 //            (10 frame: idle 3, jalan 4, lompat 3)
 //            Arah kiri dibuat dengan flip horizontal — tidak ada file terpisah.
 // NPC      : karakter Kakek dari folder assets/npc/ (3 frame idle 32x32).
+// Monster  : MonoPixelArt "Forest Monsters" — Mushroom (3 spritesheet 80x64).
+//            Lisensi custom: boleh dipakai & dimodifikasi, TIDAK boleh dijual
+//            ulang / didistribusikan ulang sebagai paket aset. Lihat CREDITS.md.
 // Latar    : PNG pihak ketiga yang sudah ada di proyek (lihat CREDITS.md)
 // ===========================================================================
 
 const img = (name) => new URL(`../../assets/game/${name}`, import.meta.url).href;
+const mon = (name) => new URL(`../../assets/monsters/mushroom/${name}`, import.meta.url).href;
 
 /** File gambar yang BENAR-BENAR ada. */
 export const IMAGES = {
@@ -64,6 +68,12 @@ export const IMAGES = {
   pohonBesar3: img('pohon_besar3.png'),
   tali3: img('tali3.png'),
   kayu3: img('kayu3.png'),
+
+  // --- Monster: Mushroom (MonoPixelArt "Forest Monsters", 80x64 per frame) ---
+  // Varian "without VFX" dipakai karena efek putihnya sudah ditangani game.
+  mush_idle: mon('Mushroom-Idle.png'),
+  mush_run: mon('Mushroom-Run.png'),
+  mush_die: mon('Mushroom-Die.png'),
 };
 
 /**
@@ -168,6 +178,30 @@ export const ANIMS = {
     frameRate: 5,
     repeat: -1,
   },
+};
+
+/**
+ * Monster Mushroom — 3 spritesheet terpisah (80x64 per frame).
+ *
+ * Kenapa dipisah, bukan digabung seperti Araksa: tiap file sudah punya jumlah
+ * frame berbeda (idle 7, run 8, die 15) dan semuanya 80 px lebar, jadi bisa
+ * langsung dimuat sebagai spritesheet tanpa digambar ulang ke canvas.
+ */
+export const MUSH = {
+  idle: 'mush_idle',
+  run: 'mush_run',
+  die: 'mush_die',
+};
+export const MUSH_FRAME_W = 80;
+export const MUSH_FRAME_H = 64;
+
+/** Skala tampilan: 80x64 -> 40x32 px, sebanding Araksa (32x32). */
+export const MUSH_SCALE = 0.5;
+
+export const MUSH_ANIMS = {
+  mush_idle: { key: MUSH.idle, frameRate: 6, repeat: -1 },
+  mush_run: { key: MUSH.run, frameRate: 10, repeat: -1 },
+  mush_die: { key: MUSH.die, frameRate: 12, repeat: 0 },
 };
 
 /**

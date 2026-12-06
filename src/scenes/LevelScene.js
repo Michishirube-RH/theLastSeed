@@ -23,11 +23,12 @@ import {
   rowToY,
 } from '../data/tileset.js';
 import { GameState } from '../GameState.js';
-import { NPC_SHEET } from '../data/assets.js';
+import { NPC_SHEET, MUSH } from '../data/assets.js';
 import Player from '../objects/Player.js';
 import Hazard from '../objects/Hazard.js';
 import Bridge from '../objects/Bridge.js';
 import CrumblePlatform from '../objects/CrumblePlatform.js';
+import Monster from '../objects/Monster.js';
 import MovingPlatform from '../objects/MovingPlatform.js';
 import Companion from '../objects/Companion.js';
 import WitherBar from '../ui/WitherBar.js';
@@ -103,6 +104,9 @@ export default class LevelScene extends Phaser.Scene {
       if (!this.transitioning) this.killPlayer('spike');
     });
     this.physics.add.overlap(this.player, this.goalZone, () => this.reachGoal());
+
+    // --- Monster (Mushroom): hanya bisa dibunuh dengan diinjak dari atas ---
+    this.buildMonsters(L);
 
     // Platform runtuh: pemain mendarat di atasnya -> mulai runtuh.
     if (this.crumbleGroup) {
@@ -582,6 +586,51 @@ export default class LevelScene extends Phaser.Scene {
     );
   }
 
+  // =====================================================================
+  // MONSTER (Mushroom)
+  // =====================================================================
+
+  /**
+   * Buat monster dari data `monsters` di levels.js.
+   *
+   * Format data: `monsters: [{ c, r, range, speed }]`
+   *   c, r  = kolom & baris tanah tempat monster berdiri
+   *   range = lebar patroli dalam TILE (opsional, default 2)
+   *   speed = px/detik (opsional)
+   *
+   * Monster hanya menabrak tanah (`solids`), tidak menabrak duri/peti, supaya
+   * patrolinya tidak terganggu platform lain.
+   */
+  buildMonsters(L) {
+    this.monsters = [];
+    if (!L.monsters || !L.monsters.length) return;
+    // Kalau tekstur monster gagal dimuat, jangan bikin apa pun (game tetap jalan).
+    if (!this.textures.exists(MUSH.run)) return;
+
+    for (const m of L.monsters) {
+      const mon = new Monster(this, m.c, m.r, m.range ?? 2, m.speed ?? 34, L.tiles);
+      this.monsters.push(mon);
+    }
+
+    this.monsterGroup = this.physics.add.group(this.monsters);
+    this.physics.add.collider(this.monsterGroup, this.solids);
+
+    // Overlap dengan pemain: injak dari atas = monster mati, selain itu = mati.
+    this.physics.add.overlap(this.player, this.monsterGroup, (pl, mon) => {
+      if (this.transitioning || !mon.alive || mon.dying) return;
+
+      if (mon.isStompedBy(pl)) {
+        mon.stomp();
+        // Pantulan kecil supaya terasa enak dan pemain tidak menempel.
+        pl.body.velocity.y = -PHYSICS.stompBounce;
+        pl.isJumping = false;
+        audio.play('land');
+      } else {
+        this.killPlayer('monster');
+      }
+    });
+  }
+
   /** HUD: nama layar, hint, bar layu. */
   buildHud(L) {
     const title = STORY.levelTitles[L.name] || '';
@@ -665,6 +714,9 @@ export default class LevelScene extends Phaser.Scene {
 
     // --- Tunas pengikut ---
     for (const c of this.companions) c.follow(this.player, time);
+
+    // --- Monster: patroli (tetap jalan walau sedang transisi) ---
+    if (this.monsters) for (const m of this.monsters) m.step();
 
     // --- Debug ---
     this.drawDebug();
@@ -753,6 +805,17 @@ export default class LevelScene extends Phaser.Scene {
 
     // Tunas pengikut ikut kembali ke sisi Araksa.
     for (const c of this.companions) c.follow(this.player, 0);
+
+    // Monster yang masih hidup kembali ke titik patroli semula, supaya pemain
+    // tidak dihukum dua kali oleh monster yang sudah berjalan jauh ke arah spawn.
+    if (this.monsters) {
+      for (const m of this.monsters) {
+        if (m.alive && m.homeX !== undefined) {
+          m.x = m.homeX;
+          m.dir = 1;
+        }
+      }
+    }
 
     // Teks singkat, tidak mengganggu.
     if (this.deathCount % 2 === 0) {

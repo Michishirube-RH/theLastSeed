@@ -15,6 +15,9 @@
 //   spawn / goal : koordinat GRID { c: kolom, r: baris }
 //                  r = 16 berarti kaki di y = 480 (permukaan tanah)
 //   hazards      : duri { c, r } — duri berdiri di ATAS baris r
+//   monsters     : monster Mushroom { c, r, range, speed } — dibunuh HANYA
+//                  dengan diinjak dari atas; kena samping = mati.
+//                  `range` = lebar patroli dalam TILE, `speed` = px/detik.
 //   crumbles     : platform runtuh { c0, c1, r }
 //   movers       : platform bergerak { c0, c1, r, axis, dist, speed }
 //   decor        : dekorasi belakang (tidak menabrak)
@@ -134,6 +137,14 @@ export const LEVELS = [
       { c: 6, r: 16 },  // tepi tanah awal (sebelum lompat pertama)
       { c: 24, r: 17 }, // deret duri di dasar jurang terakhir
       { c: 25, r: 17 },
+    ],
+    // Monster Mushroom: berpatroli di tanah, dibunuh HANYA dengan diinjak.
+    // Sengaja jauh dari spawn (c2) dan tidak di jalur panjat yang sempit.
+    // Monster kanan memakai range 2 supaya tidak menyentuh zona goal c28-29
+    // (rentang 795-810, sedangkan goal mulai di x=840).
+    monsters: [
+      { c: 19, r: 9, range: 3, speed: 30 },   // di atas platform D
+      { c: 26, r: 16, range: 2, speed: 34 },  // tanah akhir, sebelum goal
     ],
     backdrop: 'farm', // latar 100% tile Kenney (lihat LevelScene.buildFarmBackdrop)
     decor: [
@@ -271,6 +282,12 @@ export const LEVELS = [
       { c0: 10, c1: 12, r: 16 },
       { c0: 14, c1: 16, r: 16 },
     ],
+    // Monster di tanah solid: c6 (kiri, 2,5 tile dari spawn c2) dan c21
+    // (kanan, setelah semua peti runtuh). Peti runtuh ada di c10-16, jadi aman.
+    monsters: [
+      { c: 6, r: 16, range: 4, speed: 32 },
+      { c: 21, r: 16, range: 5, speed: 32 },
+    ],
     decor: [
       { tex: 'c_pohon1', c: 4, r: 16 },
     ],
@@ -379,6 +396,15 @@ export const LEVELS = [
     ],
     movers: [
       { c0: 20, c1: 22, r: 16, axis: 'x', dist: 2, speed: 45 },
+    ],
+    // Monster di tanah solid kiri (c7) & kanan (c27). Peti runtuh c13-18 dan
+    // platform bergerak c20-22 sengaja dihindari supaya patroli tidak bentrok.
+    // Monster kanan memakai c27 (bukan c26) karena papan bergerak c20-22 bisa
+    // mencapai x=750 — kalau monster berpatroli sampai sana, pemain yang masih
+    // berdiri di papan langsung mati sebelum sempat mendarat.
+    monsters: [
+      { c: 7, r: 16, range: 4, speed: 30 },
+      { c: 27, r: 16, range: 2, speed: 34 },
     ],
     decor: [
       { tex: 'c_pohonBesar3', c: 30, r: 16 },

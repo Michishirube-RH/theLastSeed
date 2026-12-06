@@ -96,6 +96,30 @@ build. Sprite ini dipakai sebagai Kakek di level 1-1 dan sebagai potret dialog.
 
 ---
 
+## Aset Visual — Monster (pixel art)
+
+| Keterangan | Nilai |
+|---|---|
+| Nama aset | Forest Monsters — karakter **Mushroom** (idle / run / die) |
+| Pembuat | MonoPixelArt |
+| Sumber | https://monopixelart.itch.io/forest-monsters-pixel-art |
+| Lisensi | **Custom MonoPixelArt** — boleh dipakai di game komersial, boleh dimodifikasi; **tidak boleh dijual ulang / didistribusikan ulang sebagai paket aset** |
+| File yang dipakai | `Mushroom-Idle.png`, `Mushroom-Run.png`, `Mushroom-Die.png` (varian *without VFX*) → `assets/monsters/mushroom/` |
+| Spesifikasi | spritesheet 80×64 px per frame; Idle 7 frame, Run 8 frame, Die 15 frame |
+
+Dipasang lewat `load.spritesheet` (bukan digabung ke canvas) karena tiap
+animasi sudah punya jumlah frame berbeda. Ditampilkan dengan skala 0.5 →
+40×32 px, sebanding dengan Araksa (32×32).
+
+Halaman aset mencantumkan label **"No generative AI was used"**, sehingga
+memenuhi aturan kompetisi. Sesuai klausa lisensinya, **paket mentahnya tidak
+di-commit ke repo** — hanya 3 sprite yang benar-benar dipakai game. Folder
+`assets/Forest_Monsters_FREE/` (14 file, termasuk animasi Attack/Stun yang
+tidak dipakai) masuk `.gitignore`. Untuk build dari nol, unduh paketnya dari
+sumber di atas lalu salin ketiga file ke `assets/monsters/mushroom/`.
+
+---
+
 ## Aset Visual — Placeholder (digambar lewat kode)
 
 Bagian ini **bukan aset pihak ketiga**: semuanya digambar secara prosedural

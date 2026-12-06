@@ -157,6 +157,49 @@ spritesheet `npc_kakek` (96×32), lalu dianimasikan sebagai `npc_idle`
 (5 fps, loop). Potret dialog memakai frame pertama (`npc_idle_0`).
 File `pixel tes.png` (3200×3200) hanya referensi dan tidak di-bundle.
 
+### 10. Monster Mushroom — mati hanya kalau diinjak
+
+Monster adalah objek baru `src/objects/Monster.js`, muncul **hanya di 3 layar**
+(1-2, 2-3, 3-3). Aturan mainnya:
+
+| Kontak | Akibat |
+|---|---|
+| Pemain jatuh menimpa kepala monster | Monster mati (animasi `mush_die`), pemain terpantul `PHYSICS.stompBounce` = 300 px/s |
+| Pemain menyentuh dari samping / bawah | Pemain mati, sama seperti kena duri (`killPlayer('monster')`) |
+
+Membedakan "injak" dari "tabrak" tanpa callback fisika terpisah:
+
+```js
+const falling = player.body.velocity.y > 30;
+const feetAboveHead = player.body.bottom <= this.body.top + 10;
+return falling && feetAboveHead;
+```
+
+Toleransi 10 px dipakai karena saat overlap terdeteksi body sudah saling
+menembus sedikit. Kalau pemain berjalan mendatar, `velocity.y` mendekati 0
+sehingga otomatis dihitung tabrak — tidak perlu memeriksa sisi mana pun.
+
+**Kenapa patroli memakai batas kolom, bukan deteksi tepi fisika.** Rentang
+dari data level (`range` dalam tile) dirapatkan lagi ke tepi platform
+sebenarnya dengan membaca grid tile di baris monster itu. Tanpa ini, monster
+di platform D (1-2) berjalan melewati ujung papan selebar 3 tile lalu jatuh
+ke jurang. Posisi juga di-`Clamp` tiap frame karena fisika bisa mendorong
+sedikit keluar batas (overshoot ±2 px, tidak berbahaya).
+
+`validate-levels.mjs` memeriksa 6 hal untuk setiap monster: hanya di 3 layar
+yang diizinkan, berdiri di tile padat, minimal 2 tile dari spawn, rentang
+patroli di dalam platform, **tidak menutupi zona goal**, dan **tidak
+bertabrakan dengan rute papan bergerak**. Pemeriksaan terakhir ditambahkan
+setelah bot gagal di 3-3: monster kanan berpatroli sampai x=750, tepat di
+ujung jangkauan papan bergerak c20-22, sehingga pemain yang masih berdiri di
+papan langsung mati sebelum sempat mendarat (16 kematian).
+
+Aset memakai varian *without VFX* (80×64 per frame) dan dimuat langsung lewat
+`load.spritesheet` — tidak digabung ke canvas seperti Araksa, karena tiap
+animasi sudah punya jumlah frame berbeda (Idle 7, Run 8, Die 15). Skala 0.5
+membuatnya 40×32 px, sebanding Araksa. Paket mentahnya tidak di-commit
+(lihat `CREDITS.md`).
+
 ---
 
 ## Cara Mengganti Placeholder dengan Aset Asli
@@ -206,13 +249,14 @@ tunas/
     config.js                # GAME_W/H, PHYSICS, STATS, COLORS, DEPTH
     GameState.js             # chosen, sacrificed, levelIndex, deaths
     data/
-      assets.js              # IMAGES, CROPS, ARAKSA_SHEET/ORDER, ANIMS
+      assets.js              # IMAGES, CROPS, ARAKSA_SHEET/ORDER, ANIMS, MUSH
       tileset.js             # TILE, indeks tile Kenney, pickTile, colToX/rowToY
       levels.js              # 10 layar sebagai grid ASCII 32x18 + metadata
       story.js               # semua teks cerita
     objects/
       Player.js              # coyote, buffer, variable jump, timer layu
       Hazard.js              # duri
+      Monster.js             # Mushroom: patroli, injak = mati, samping = mati
       Bridge.js              # jembatan hasil pengorbanan
       CrumblePlatform.js     # peti runtuh (<= 20 baris logika)
       MovingPlatform.js      # papan bergerak + carry pemain (<= 20 baris)
@@ -225,6 +269,7 @@ tunas/
                              #   + export buildLevel(scene, levelIndex)
       KakekScene.js          # dialog Kakek -> biji jatuh -> tunas tumbuh
       ChoiceScene.js         # layar pilihan pengorbanan
+      BridgeBuildScene.js    # popup kanvas: susun 6 papan jadi jembatan
       EndingScene.js         # biji -> pohon -> dunia hijau -> kredit
     ui/
       AudioManager.js        # audio aman (tidak pernah error)
@@ -232,6 +277,10 @@ tunas/
       DialogueBox.js         # panel dialog + potret + word-wrap
       WitherBar.js           # bar timer layu
 ```
+
+Aset gambar ada di `assets/` (bukan `src/`): `game/` (latar + tileset Kenney),
+`npc/` (Kakek), `characters/araksa/` (Araksa), `monsters/mushroom/` (3 sprite
+monster), `kenney/` (tilemap asli), `background/` (arsip).
 
 ### Kenapa gambar ada di `assets/game/` bukan `public/`
 
@@ -289,8 +338,12 @@ saat ending, bar layu berkedip saat kritis.
 | Spasi / klik | Lanjut teks cerita |
 | `A` / `B` atau klik | Pilih tunas yang dikorbankan |
 
+Monster Mushroom tidak punya tombol khusus: cukup **loncat dan mendarat di
+atasnya** untuk membunuhnya. Menyentuhnya dari samping atau dari bawah sama
+berbahayanya dengan duri.
+
 ### Overlay debug lompat (`?debug=1`)
-Tambahkan `?debug=1` di URL (mis. `http://127.0.0.1:5173/?debug=1`) untuk
+Tambahkan `?debug=1` di URL (mis. `http://127.0.0.1:5175/?debug=1`) untuk
 menampilkan kotak jangkauan lompat di sekitar Araksa: tinggi naik dan jarak
 datar yang mungkin dicapai dengan `STATS` yang sedang aktif, plus label
 `naik=… (nT) celah=… (nT)` di kiri bawah. Hanya muncul dengan parameter itu —
@@ -340,14 +393,14 @@ level tetap enak dimainkan (tidak menuntut lompatan sempurna):
 | Layar | Ide utama | Rintangan yang dipakai | Jalur ganda |
 |---|---|---|---|
 | 1-1 | Tanah datar untuk mengajarkan jalan & lompat | Tidak ada (aman) | Tidak |
-| 1-2 | **Panjat sawah terbuka**: naik 4 tingkat lalu turun ke goal | 7 papan bertingkat, 2 duri, latar 100% tile Kenney | **Ya** (jalur bawah) |
+| 1-2 | **Panjat sawah terbuka**: naik 4 tingkat lalu turun ke goal | 7 papan bertingkat, 2 duri, **1 monster** (papan D) | **Ya** (jalur bawah) |
 | 1-3 | Lompatan lebih jauh, ritme tiga platform | Platform kayu, 1 duri | Tidak |
 | 2-1 | Mendaki tiga tingkat; duri menghukum jatuh | Platform kayu bertingkat, 3 duri | Tidak |
 | 2-2 | **Jurang mustahil** — pengorbanan dipaksa | Jurang 18 tile (tanpa platform) | Tidak |
-| 2-3 | Menyeberang lewat peti yang runtuh | Peti runtuh ×2, tanpa tanah di tengah | Tidak |
+| 2-3 | Menyeberang lewat peti yang runtuh | Peti runtuh ×2, tanpa tanah di tengah, **2 monster** | Tidak |
 | 3-1 | Dua jalur: lompat tinggi vs jalur bawah | Platform kayu, pilar, papan bergerak | **Ya** |
 | 3-2 | Tangga naik bertingkat dengan duri di lantai | 5 platform bertingkat, 3 duri | **Ya** |
-| 3-3 | Kombinasi peti runtuh + papan bergerak | Peti runtuh ×2, papan bergerak | **Ya** |
+| 3-3 | Kombinasi peti runtuh + papan bergerak | Peti runtuh ×2, papan bergerak, **2 monster** | **Ya** |
 | 3-4 | Menuju titik pembusukan (ending) | Peti runtuh, 2 platform, papan bergerak | **Ya** |
 
 Catatan: 2-3 dan seluruh stage 3 dimainkan **setelah** pengorbanan, jadi celah
@@ -419,6 +472,8 @@ Beberapa bug hanya kelihatan dari tangkapan layar atau dari bot, bukan dari kode
 | Menekan **Spasi** di layar KREDIT malah memulai game | `keydown-SPACE`/`keydown-ENTER` didaftarkan global di `create()`, jadi tetap aktif walau kredit menutupi layar | `startGame()` berhenti kalau `this.creditsBox` terbuka; kredit ditutup oleh listener `keydown` sendiri yang dilepas manual (`keyboard.off`) supaya tidak menumpuk |
 | Subtitle menu nyaris tak terbaca | Teks `#eec39a` di atas langit `#e0af86` = kontras **1.2:1** | Teks `#fff0d6` + pita gelap `0x3b2415` alpha 0.55 bergaris emas |
 | Awan di menu terlihat gepeng memanjang | `langit1` (128×128) di-scale `(8, 4.4)` — melar 1.82× ke samping | Skala seragam `GAME_H / 128`, diulang horizontal |
+| Monster di platform D (1-2) berjalan lalu **jatuh** ke jurang | Rentang patroli 3 tile (525–645) lebih lebar dari papan (540–630) | `Monster` membaca grid tile dan merapatkan rentang ke tepi platform sebenarnya |
+| Bot gagal di 3-3 (16 kematian di x=754) setelah monster ditambahkan | Monster kanan berpatroli sampai x=750, tepat di ujung jangkauan papan bergerak c20-22 — pemain yang masih di papan mati sebelum mendarat | Monster digeser ke c27 `range: 2`; `validate-levels.mjs` kini menolak patroli yang menyentuh rute papan bergerak atau zona goal |
 
 ---
 
