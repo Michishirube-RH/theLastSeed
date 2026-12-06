@@ -1,0 +1,989 @@
+import Phaser from 'phaser';
+import {
+  GAME_W,
+  GAME_H,
+  GROUND_Y,
+  ART_SCALE,
+  COLORS,
+  DEPTH,
+  PHYSICS,
+} from '../config.js';
+import { LEVELS, levelIndexByName } from '../data/levels.js';
+import { STORY, randomRespawnLine } from '../data/story.js';
+import {
+  TILE,
+  TILES,
+  TILESET_CLEAN_KEY,
+  TILE_SCALE,
+  COLS,
+  ROWS,
+  GROUND_ROW,
+  pickTile,
+  colToX,
+  rowToY,
+} from '../data/tileset.js';
+import { GameState } from '../GameState.js';
+import Player from '../objects/Player.js';
+import Hazard from '../objects/Hazard.js';
+import Bridge from '../objects/Bridge.js';
+import CrumblePlatform from '../objects/CrumblePlatform.js';
+import MovingPlatform from '../objects/MovingPlatform.js';
+import Companion from '../objects/Companion.js';
+import WitherBar from '../ui/WitherBar.js';
+import { audio } from '../ui/audioInstance.js';
+
+/**
+ * buildLevel(scene, levelIndex) — entry point publik untuk membangun satu layar.
+ *
+ * Ini adalah pintu masuk yang diminta deliverable: cukup beri scene dan
+ * indeks/nama level, dan seluruh isi layar (tile, fisika, duri, platform
+ * runtuh, platform bergerak) dibangun. `LevelScene` memakainya lewat
+ * `this.buildLevel(L)` di dalam `create()`.
+ *
+ * @param {Phaser.Scene} scene  scene tempat level dibangun
+ * @param {number|string} levelIndex  indeks 0..9 atau nama seperti '3-1'
+ * @returns {object} data level yang dipakai
+ */
+export function buildLevel(scene, levelIndex = 0) {
+  const i =
+    typeof levelIndex === 'string'
+      ? Math.max(0, levelIndexByName(levelIndex))
+      : Math.max(0, Math.min(LEVELS.length - 1, levelIndex));
+  const L = LEVELS[i];
+  scene.level = L;
+  scene.levelIndex = i;
+  scene.levelName = L.name;
+  scene.buildLevel(L);
+  return L;
+}
+
+/**
+ * LevelScene — SATU scene generik untuk semua layar.
+ * Membaca data dari data/levels.js. Jangan membuat satu scene per layar.
+ */
+export default class LevelScene extends Phaser.Scene {
+  constructor() {
+    super('Level');
+  }
+
+  init(data) {
+    this.levelName = data.levelName || '1-1';
+    this.levelIndex = Math.max(0, levelIndexByName(this.levelName));
+    this.level = LEVELS[this.levelIndex];
+    this.isRespawning = false;
+    this.transitioning = false;
+    this.attempts = 0;
+    this.groundKillY = GROUND_Y + 90;
+  }
+
+  create() {
+    const L = this.level;
+
+    this.cameras.main.setBackgroundColor(COLORS.skyTop);
+    this.physics.world.setBounds(0, -400, GAME_W, GROUND_Y + 400);
+
+    this.buildBackground(L);
+    this.buildLevel(L);
+    this.buildDecor(L);
+    this.buildGoal(L);
+
+    // --- Jembatan (kalau sudah dibangun) ---
+    this.bridge = null;
+    if (L.pit && GameState.bridgeBuilt) {
+      this.spawnBridge(false);
+    }
+
+    // --- Pemain: ARAKSA ---
+    this.player = new Player(this, colToX(L.spawn.c) + TILE / 2, rowToY(L.spawn.r), GameState.chosen);
+    this.player.withering = L.wither !== false;
+    this.player.refillWither();
+    this.physics.add.collider(this.player, this.solids);
+    this.physics.add.overlap(this.player, this.hazardGroup, () => {
+      if (!this.transitioning) this.killPlayer('spike');
+    });
+    this.physics.add.overlap(this.player, this.goalZone, () => this.reachGoal());
+
+    // Platform runtuh: pemain mendarat di atasnya -> mulai runtuh.
+    if (this.crumbleGroup) {
+      this.physics.add.collider(this.player, this.crumbleGroup, (pl, plat) => {
+        if (plat.body.velocity.y >= 0) plat.trigger();
+      });
+    }
+
+    // Platform bergerak: pemain ikut terbawa.
+    if (this.moverGroup) {
+      this.physics.add.collider(this.player, this.moverGroup);
+    }
+
+    // Kalau jembatan sudah ada, pemain juga berdiri di atasnya.
+    if (this.bridge) this.physics.add.collider(this.player, this.bridge.zone);
+
+    // --- Tunas pengikut (hanya yang masih dibawa) ---
+    this.buildCompanions();
+
+    // --- Kakek (kalau level punya NPC) ---
+    this.buildNpc(L);
+
+    // --- UI ---
+    this.buildHud(L);
+
+    // --- Input ---
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keys = this.input.keyboard.addKeys({
+      left: Phaser.Input.Keyboard.KeyCodes.A,
+      right: Phaser.Input.Keyboard.KeyCodes.D,
+      jumpW: Phaser.Input.Keyboard.KeyCodes.W,
+      jumpUp: Phaser.Input.Keyboard.KeyCodes.UP,
+      jumpSpace: Phaser.Input.Keyboard.KeyCodes.SPACE,
+      restart: Phaser.Input.Keyboard.KeyCodes.R,
+    });
+
+    // Event dari Player.
+    // PENTING: scene.restart() TIDAK menghapus listener (hanya destroy() yang
+    // menghapus). Tanpa off() di sini, listener menumpuk tiap pindah level dan
+    // satu kematian akan diproses berkali-kali.
+    this.events.off('player-died');
+    this.events.on('player-died', (reason) => this.handleDeath(reason));
+
+    // --- Hint singkat di awal ---
+    this.showHint(L);
+
+    // --- Overlay debug (hanya kalau ?debug=1) ---
+    this.buildDebugOverlay();
+
+    // Fade masuk. Dijalankan SEBELUM handleEnterStory(), karena adegan cerita
+    // mem-pause scene ini — kalau fade dimulai setelah pause, tween-nya tidak
+    // pernah maju dan layar tertinggal hitam total.
+    this.cameras.main.fadeIn(180, 26, 18, 8);
+
+    // --- Cerita saat masuk level ---
+    this.handleEnterStory(L);
+
+    // Saat level di-resume setelah adegan cerita, mainkan fade-in lagi supaya
+    // peralihannya tidak terasa "patah".
+    this.events.off('resume');
+    this.events.on('resume', () => this.cameras.main.fadeIn(180, 26, 18, 8));
+  }
+
+  // =====================================================================
+  // LATAR
+  // =====================================================================
+
+  /** Langit + gunung parallax dari aset. */
+  buildBackground(L) {
+    // Level dengan `backdrop: 'farm'` memakai latar 100% tile Kenney.
+    if (L.backdrop === 'farm') {
+      this.buildFarmBackdrop();
+      return;
+    }
+
+    const skyKey = L.stage === 3 ? 'langit3' : 'langit1';
+    if (!this.textures.exists(skyKey)) return;
+
+    // Langit: gambar diperbesar 4x, digambar 3 kali untuk menutup lebar.
+    const sky = this.add
+      .image(0, 0, skyKey)
+      .setOrigin(0, 0)
+      .setScale(ART_SCALE * 4, ART_SCALE * 2.2)
+      .setDepth(DEPTH.sky)
+      .setScrollFactor(0.06);
+
+    // Kalau tekstur lebih kecil dari layar, ulangi.
+    const drawW = sky.displayWidth;
+    for (let x = drawW; x < GAME_W + drawW; x += drawW) {
+      this.add
+        .image(x, 0, skyKey)
+        .setOrigin(0, 0)
+        .setScale(ART_SCALE * 4, ART_SCALE * 2.2)
+        .setDepth(DEPTH.sky)
+        .setScrollFactor(0.06);
+    }
+
+    // Kabut tipis di bawah supaya transisi ke tanah tidak keras.
+    this.add
+      .rectangle(0, GROUND_Y - 110, GAME_W, 110, COLORS.mountainDark, 0.16)
+      .setOrigin(0, 0)
+      .setDepth(DEPTH.decorBack)
+      .setScrollFactor(0.15);
+
+    // Latar bawah tanah: tanpa ini, lubang jatuh terlihat seperti langit
+    // (warna kamera), padahal seharusnya terbaca sebagai jurang gelap.
+    this.add
+      .rectangle(0, GROUND_Y, GAME_W, GAME_H - GROUND_Y, 0x2b1d12, 1)
+      .setOrigin(0, 0)
+      .setDepth(DEPTH.sky + 1);
+  }
+
+  /**
+   * Latar kebun khusus level dengan `backdrop: 'farm'`.
+   *
+   * Langit PNG lama (langit1) sengaja tidak dipakai di sini: seluruh latar
+   * disusun dari tile Kenney — bukit tanah berundak + prop sawah (rumah kaca,
+   * pohon mati, pagar, tanaman layu). Semua murni visual: tidak ada body
+   * fisika dan tidak mengubah jalur level.
+   */
+  buildFarmBackdrop() {
+    this.cameras.main.setBackgroundColor(COLORS.sky);
+    if (!this.textures.exists(TILESET_CLEAN_KEY)) return;
+
+    const baseY = GROUND_Y;
+
+    /** Satu bukit berundak: heights = tinggi tiap kolom (satuan tile). */
+    const hill = (x0, heights, depth, alpha) => {
+      heights.forEach((h, i) => {
+        for (let k = 0; k < h; k++) {
+          const isTop = k === h - 1;
+          const frame = pickTile(isTop ? TILES.groundTop : TILES.groundFill, i, k);
+          this.add
+            .image(x0 + i * TILE, baseY - (k + 1) * TILE, TILESET_CLEAN_KEY, frame)
+            .setOrigin(0, 0)
+            .setScale(TILE_SCALE)
+            .setDepth(depth)
+            .setAlpha(alpha);
+        }
+      });
+    };
+
+    // Bukit rendah di garis horizon (maks 3 tile) supaya papan tetap menonjol.
+    hill(0, [1, 2, 2, 3, 3, 2, 2, 1, 1], DEPTH.mountain, 0.5);
+    hill(420, [1, 1, 2, 2, 3, 3, 2, 2, 2, 1, 1, 1, 1], DEPTH.mountain, 0.5);
+    hill(270, [1, 2, 2, 1, 1], DEPTH.mountain + 3, 0.6);
+
+    // Prop sawah (tekstur utuh dari BootScene.makePropTextures).
+    const prop = (key, x, alpha = 0.95) => {
+      if (!this.textures.exists(key)) return;
+      this.add.image(x, baseY, key).setOrigin(0.5, 1).setDepth(DEPTH.decorBack).setAlpha(alpha);
+    };
+    prop('prop_greenhouse', 690, 0.9); // rumah kaca (area desa Kakek)
+    prop('prop_deadtree', 60);
+    prop('prop_deadtree', 900);
+    prop('prop_fence', 480, 0.9);
+    prop('prop_wilted', 150, 0.9);
+    prop('prop_wilted', 840, 0.9);
+  }
+
+  // =====================================================================
+  // LEVEL DARI GRID TILE
+  // =====================================================================
+
+  /**
+   * buildLevel — membaca grid `tiles` dan membuat:
+   *   - visual tile Kenney
+   *   - body fisika (satu body per RUN horizontal, bukan per tile,
+   *     supaya tidak ada "jahitan" yang membuat pemain tersandung)
+   *   - duri, platform runtuh, platform bergerak
+   */
+  buildLevel(L) {
+    this.solids = this.physics.add.staticGroup();
+    this.hazardGroup = this.physics.add.staticGroup();
+    this.crumbleGroup = this.physics.add.staticGroup();
+    this.moverGroup = this.physics.add.staticGroup();
+    this.movers = [];
+
+    const hasSheet = this.textures.exists(TILESET_CLEAN_KEY);
+    const grid = L.tiles;
+
+    // ---------- 1. Gambar tile + kumpulkan baris solid ----------
+    for (let r = 0; r < ROWS; r++) {
+      let runStart = -1;
+      let runChar = '';
+
+      for (let c = 0; c <= COLS; c++) {
+        const ch = c < COLS ? grid[r][c] : '.';
+        const solidChar = ch === '#' || ch === '=' ? ch : null;
+
+        // Gambar tile. Platform '-' digambar terpisah (lihat addPlatformRun)
+        // supaya memakai tekstur utuh, bukan tile yang diregangkan.
+        if (c < COLS && hasSheet && ch !== '-') {
+          let frame = -1;
+          if (ch === '#') frame = pickTile(TILES.groundTop, c, r);
+          else if (ch === '=') frame = pickTile(TILES.groundFill, c, r);
+          if (frame >= 0) {
+            this.add
+              .image(colToX(c), rowToY(r), TILESET_CLEAN_KEY, frame)
+              .setOrigin(0, 0)
+              .setScale(TILE_SCALE)
+              .setDepth(DEPTH.ground);
+          }
+        }
+
+        // Kelola run horizontal untuk body fisika.
+        if (solidChar !== runChar) {
+          if (runChar && runStart >= 0) {
+            this.addSolidRun(runStart, c - 1, r);
+          }
+          runStart = solidChar ? c : -1;
+          runChar = solidChar || '';
+        }
+      }
+    }
+
+    // Platform '-' juga perlu body (bukan bagian dari run '#'/'=').
+    // Sudah ditangani terpisah karena karakter berbeda.
+    for (let r = 0; r < ROWS; r++) {
+      let start = -1;
+      for (let c = 0; c <= COLS; c++) {
+        const isPlat = c < COLS && grid[r][c] === '-';
+        if (isPlat && start < 0) start = c;
+        if (!isPlat && start >= 0) {
+          this.addPlatformRun(start, c - 1, r);
+          start = -1;
+        }
+      }
+    }
+
+    // ---------- 1b. Dinding tak terlihat di tepi layar ----------
+    // Tanpa ini pemain bisa berjalan keluar dari layar dan menghilang
+    // (ditemukan saat uji otomatis: 2-1 sempat mencapai x = 1170 pada layar
+    // selebar 960px). Dinding hanya 1px di luar tepi, jadi tidak terlihat.
+    for (const wx of [-8, GAME_W + 8]) {
+      const wall = this.add.zone(wx, GAME_H / 2, 16, GAME_H * 2).setOrigin(0.5, 0.5);
+      this.physics.add.existing(wall, true);
+      wall.body.updateFromGameObject();
+      this.solids.add(wall);
+    }
+
+    // ---------- 2. Duri ----------
+    for (const h of L.hazards || []) {
+      const x = colToX(h.c) + TILE / 2;
+      const y = rowToY(h.r);
+      // Tiga duri berdempet untuk kesan "deret duri".
+      for (let i = -1; i <= 1; i++) {
+        const sp = new Hazard(this, x + i * 14, y, 1);
+        this.hazardGroup.add(sp);
+      }
+    }
+
+    // ---------- 3. Platform runtuh ----------
+    // Memakai tekstur utuh plat_crumble_N (dibuat di BootScene), jadi peti
+    // kayu tidak gepeng. Tinggi 1 tile = tinggi tile asli.
+    for (const cr of L.crumbles || []) {
+      const n = cr.c1 - cr.c0 + 1;
+      const x = colToX(cr.c0);
+      const y = rowToY(cr.r);
+      const w = n * TILE;
+      const h = TILE;
+      const key = this.textures.exists(`plat_crumble_${n}`) ? `plat_crumble_${n}` : TILESET_CLEAN_KEY;
+      const p = new CrumblePlatform(this, x, y, w, h, key);
+      this.crumbleGroup.add(p);
+    }
+
+    // ---------- 4. Platform bergerak ----------
+    for (const mv of L.movers || []) {
+      const n = mv.c1 - mv.c0 + 1;
+      const x = colToX(mv.c0);
+      const y = rowToY(mv.r);
+      const w = n * TILE;
+      const h = TILE;
+      const key = this.textures.exists(`plat_mover_${n}`) ? `plat_mover_${n}` : TILESET_CLEAN_KEY;
+      const p = new MovingPlatform(this, x, y, w, h, key, {
+        axis: mv.axis,
+        dist: mv.dist * TILE,
+        speed: mv.speed,
+      });
+      this.moverGroup.add(p);
+      this.movers.push(p);
+    }
+  }
+
+  /** Satu body untuk deretan tile solid horizontal (lebih stabil). */
+  addSolidRun(c0, c1, r) {
+    const x = colToX(c0);
+    const w = (c1 - c0 + 1) * TILE;
+    const y = rowToY(r);
+    const bodyH = TILE;
+    const z = this.add.zone(x + w / 2, y + bodyH / 2, w, bodyH).setOrigin(0.5, 0.5);
+    this.physics.add.existing(z, true);
+    z.body.updateFromGameObject();
+    this.solids.add(z);
+  }
+
+  /** Body + gambar untuk platform kayu (hanya permukaan atas yang padat). */
+  addPlatformRun(c0, c1, r) {
+    const x = colToX(c0);
+    const n = c1 - c0 + 1;
+    const w = n * TILE;
+    const y = rowToY(r);
+
+    // Gambar memakai tekstur utuh (plat_wood_N) supaya papan tidak gepeng.
+    if (this.textures.exists(`plat_wood_${n}`)) {
+      this.add.image(x, y, `plat_wood_${n}`).setOrigin(0, 0).setDepth(DEPTH.platform);
+    } else if (this.textures.exists(TILESET_CLEAN_KEY)) {
+      for (let c = c0; c <= c1; c++) {
+        this.add
+          .image(colToX(c), y, TILESET_CLEAN_KEY, pickTile(TILES.platform, c, r))
+          .setOrigin(0, 0)
+          .setScale(TILE_SCALE)
+          .setDepth(DEPTH.platform);
+      }
+    }
+
+    const h = TILE * 0.5;
+    const z = this.add.zone(x + w / 2, y + h / 2, w, h).setOrigin(0.5, 0.5);
+    this.physics.add.existing(z, true);
+    z.body.updateFromGameObject();
+    this.solids.add(z);
+  }
+
+  /** Dekorasi belakang. */
+  buildDecor(L) {
+    for (const d of L.decor || []) {
+      if (!this.textures.exists(d.tex)) continue;
+      const img = this.add.image(colToX(d.c), rowToY(d.r), d.tex).setOrigin(0.5, 1);
+      img.setScale(d.scale ?? 1);
+      img.setDepth(DEPTH.decorBack);
+      img.setAlpha(0.95);
+    }
+  }
+
+  /** Kakek (NPC) — placeholder kotak berlabel. */
+  buildNpc(L) {
+    if (!L.npc) return;
+    const x = colToX(L.npc.c) + TILE / 2;
+    const y = rowToY(L.npc.r);
+    const key = L.npc.type === 'kakek' && this.textures.exists('tex_kakek') ? 'tex_kakek' : null;
+
+    if (key) {
+      this.npcSprite = this.add.image(x, y, key).setOrigin(0.5, 1).setDepth(DEPTH.player - 2);
+    } else {
+      this.npcSprite = this.add.rectangle(x, y, 30, 44, 0x8a8f96).setOrigin(0.5, 1);
+    }
+
+    // Label supaya jelas ini Kakek (placeholder).
+    this.add
+      .text(x, y - 50, 'Kakek', {
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        color: '#f2e0c0',
+        backgroundColor: '#1b1208bb',
+        padding: { x: 5, y: 2 },
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.ui);
+  }
+
+  /** Dua tunas pengikut (hanya yang masih dibawa Araksa). */
+  buildCompanions() {
+    this.companions = [];
+    const remaining = GameState.chosen; // null = dua-duanya
+
+    if (remaining === null) {
+      this.companions.push(new Companion(this, 'A', -1));
+      this.companions.push(new Companion(this, 'B', 1));
+    } else {
+      // Satu tunas tersisa: tetap di sisi aslinya.
+      this.companions.push(new Companion(this, remaining, remaining === 'A' ? -1 : 1));
+    }
+
+    // Posisikan langsung supaya tidak "meluncur" dari (0,0) di frame pertama.
+    for (const c of this.companions) c.follow(this.player, 0);
+  }
+
+  /** Area tujuan (pintu keluar layar). */
+  buildGoal(L) {
+    const g = L.goal;
+    const gx = colToX(g.c);
+    const gy = rowToY(g.r);
+    const gw = g.w * TILE;
+    const gh = g.h * TILE;
+
+    // Visual: gerbang cahaya sederhana.
+    const glow = this.add
+      .rectangle(gx + gw / 2, gy + gh / 2, gw, gh, COLORS.uiAccent, 0.14)
+      .setDepth(DEPTH.decorBack);
+    this.tweens.add({
+      targets: glow,
+      alpha: { from: 0.08, to: 0.26 },
+      duration: 1200,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    this.add
+      .rectangle(gx + gw / 2, gy + gh / 2, gw, gh)
+      .setStrokeStyle(2, COLORS.uiAccent, 0.5)
+      .setDepth(DEPTH.decorBack);
+
+    // ZONA TRIGGER sengaja LEBIH TINGGI dari gerbangnya, sampai ke atas layar.
+    // Kalau hanya setinggi gerbang (3 tile = 90px), pemain bisa melompat
+    // MELEWATI gerbang — lalu terjebak di dinding kanan karena sudah melewati
+    // zona kemenangan (bug yang ditemukan bot pada 3-3). Dengan zona penuh ke
+    // atas, siapa pun yang berada di kolom gerbang otomatis menang.
+    const triggerTop = 0;
+    const triggerH = gy + gh - triggerTop;
+    this.goalZone = this.add.zone(gx + gw / 2, triggerTop + triggerH / 2, gw, triggerH).setOrigin(0.5, 0.5);
+    this.physics.add.existing(this.goalZone, true);
+    this.goalZone.body.updateFromGameObject();
+  }
+
+  // =====================================================================
+  // OVERLAY DEBUG (?debug=1)
+  // =====================================================================
+
+  /**
+   * Menampilkan kotak jangkauan lompat maksimum dari posisi pemain, supaya
+   * celah bisa diuji dengan mata. Hanya aktif kalau URL mengandung ?debug=1.
+   */
+  buildDebugOverlay() {
+    const on =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('debug') === '1';
+    if (!on) return;
+
+    this.debugGfx = this.add.graphics().setDepth(DEPTH.ui - 1);
+
+    this.debugText = this.add
+      .text(12, GAME_H - 26, '', {
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        color: '#8ee06a',
+        backgroundColor: '#0d0904cc',
+        padding: { x: 6, y: 3 },
+      })
+      .setDepth(DEPTH.ui)
+      .setScrollFactor(0);
+  }
+
+  /** Hitung jangkauan lompat dari STATS (sama seperti di validate-levels.mjs). */
+  debugJumpBox(stats) {
+    const g = PHYSICS.gravity;
+    const v = Math.abs(stats.jump);
+    const tUp = v / g;
+    const rise = (v * v) / (2 * g);
+    const dist = stats.speed * tUp * 2;
+    return { rise, dist };
+  }
+
+  drawDebug() {
+    if (!this.debugGfx || !this.player) return;
+    const g = this.debugGfx;
+    g.clear();
+
+    const st = this.player.stats;
+    const { rise, dist } = this.debugJumpBox(st);
+    const x = this.player.x;
+    const y = this.player.y;
+
+    // Kotak jangkauan: lebar = jarak datar, tinggi = tinggi maksimum.
+    g.lineStyle(1, 0x8ee06a, 0.55);
+    g.strokeRect(x - dist / 2, y - rise, dist, rise);
+
+    // Garis bantu tile.
+    g.lineStyle(1, 0xffffff, 0.12);
+    for (let c = 0; c <= COLS; c++) {
+      g.lineBetween(colToX(c), 0, colToX(c), GAME_H);
+    }
+    for (let r = 0; r <= ROWS; r++) {
+      g.lineBetween(0, rowToY(r), GAME_W, rowToY(r));
+    }
+
+    this.debugText.setText(
+      `tunas=${this.player.kind || 'default'}  naik=${rise.toFixed(0)}px (${(rise / TILE).toFixed(1)} tile)  celah=${dist.toFixed(0)}px (${(dist / TILE).toFixed(1)} tile)`
+    );
+  }
+
+  /** HUD: nama layar, hint, bar layu. */
+  buildHud(L) {
+    const title = STORY.levelTitles[L.name] || '';
+    this.add
+      .text(GAME_W - 20, 22, `${L.name}  ${title}`, {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: '#eec39a',
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(DEPTH.ui)
+      .setAlpha(0.85);
+
+    this.witherBar = new WitherBar(this, this.player);
+    if (!this.player.withering) this.witherBar.setVisible(false);
+  }
+
+  showHint(L) {
+    const hint = STORY.hints[L.hint || L.name];
+    if (!hint) return;
+    const t = this.add
+      .text(GAME_W / 2, GAME_H - 42, hint, {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: '#f2e0c0',
+        backgroundColor: '#1b1208cc',
+        padding: { x: 12, y: 6 },
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.ui)
+      .setAlpha(0);
+    this.tweens.add({ targets: t, alpha: 1, duration: 400, delay: 300 });
+    this.tweens.add({
+      targets: t,
+      alpha: 0,
+      duration: 600,
+      delay: 4200,
+      onComplete: () => t.destroy(),
+    });
+  }
+
+  // =====================================================================
+  // JEMBATAN
+  // =====================================================================
+
+  spawnBridge(animate = true) {
+    if (this.bridge) return;
+    // Titik jembatan diambil dari data level (bridgeSpan), bukan ditebak.
+    const span = this.level.bridgeSpan;
+    const x1 = span ? colToX(span[0]) : colToX(7);
+    const x2 = span ? colToX(span[1]) : colToX(25);
+    const kind = GameState.sacrificed || GameState.chosen || 'A';
+
+    this.bridge = new Bridge(this, x1, x2, GROUND_Y, kind);
+
+    // PENTING: daftarkan collider DI SINI, bukan hanya di create().
+    // Jembatan pada stage 2 dibuat setelah create() (lewat onSacrificeChosen),
+    // jadi tanpa baris ini pemain akan menembus jembatan.
+    if (this.player) {
+      this.bridgeCollider = this.physics.add.collider(this.player, this.bridge.zone);
+    }
+
+    if (animate) this.bridge.playBuild();
+  }
+
+  // =====================================================================
+  // INPUT & UPDATE
+  // =====================================================================
+
+  update(time, delta) {
+    if (!this.player || !this.player.active) return;
+
+    const dt = delta / 1000;
+
+    // --- Platform bergerak: simpan posisi, gerak, lalu bawa pemain ---
+    for (const mv of this.movers) {
+      mv.markPrev();
+      mv.step(dt);
+    }
+    for (const mv of this.movers) mv.carry(this.player);
+
+    // --- Tunas pengikut ---
+    for (const c of this.companions) c.follow(this.player, time);
+
+    // --- Debug ---
+    this.drawDebug();
+
+    if (this.transitioning) return;
+
+    const k = this.keys;
+    const c = this.cursors;
+
+    const left = k.left.isDown || c.left.isDown;
+    const right = k.right.isDown || c.right.isDown;
+    const jumpDown = k.jumpSpace.isDown || k.jumpW.isDown || c.up.isDown || k.jumpUp.isDown;
+    const jumpJustDown =
+      Phaser.Input.Keyboard.JustDown(k.jumpSpace) ||
+      Phaser.Input.Keyboard.JustDown(k.jumpW) ||
+      Phaser.Input.Keyboard.JustDown(c.up) ||
+      Phaser.Input.Keyboard.JustDown(k.jumpUp);
+
+    this.player.setInput({ left, right, jumpDown, jumpJustDown });
+
+    // Respawn manual
+    if (Phaser.Input.Keyboard.JustDown(k.restart)) {
+      this.killPlayer('manual');
+    }
+
+    this.witherBar.update();
+
+    // Efek hampir layu (getar halus pada Araksa, bukan perubahan warna).
+    if (this.player.withering && this.player.witherRatio < 0.2) {
+      if (!this.witherShakeStarted) {
+        this.witherShakeStarted = true;
+        this.player.startWitherShake();
+      }
+    } else if (this.witherShakeStarted) {
+      this.witherShakeStarted = false;
+      this.player.setAlpha(1);
+      this.tweens.killTweensOf(this.player);
+    }
+  }
+
+  // =====================================================================
+  // KEMATIAN & RESPAWN
+  // =====================================================================
+
+  handleDeath(reason) {
+    if (this.transitioning) return;
+
+    // Jurang pengorbanan: bukan kematian biasa.
+    if (this.level.pit && !GameState.bridgeBuilt) {
+      this.triggerSacrifice();
+      return;
+    }
+
+    this.deathCount = (this.deathCount || 0) + 1;
+    GameState.deaths++;
+
+    // Getar kamera kecil + fade cepat, lalu respawn instan.
+    this.cameras.main.shake(120, 0.006);
+    this.cameras.main.flash(90, 60, 20, 20, false);
+
+    this.time.delayedCall(70, () => this.respawn());
+  }
+
+  killPlayer(reason) {
+    if (!this.player || !this.player.active) return;
+    if (this.transitioning) return;
+    this.player.kill(reason);
+  }
+
+  respawn() {
+    if (this.transitioning) return;
+
+    const L = this.level;
+    this.tweens.killTweensOf(this.player);
+    this.player.setAlpha(1);
+    this.player.isDead = false;
+    this.player.body.enable = true;
+    this.player.setPosition(colToX(L.spawn.c) + TILE / 2, rowToY(L.spawn.r));
+    this.player.setVelocity(0, 0);
+    this.player.coyoteTimer = 0;
+    this.player.jumpBufferTimer = 0;
+    this.player.isJumping = false;
+    this.player.wasOnFloor = false;
+    this.player.refillWither();
+    this.witherShakeStarted = false;
+
+    // Tunas pengikut ikut kembali ke sisi Araksa.
+    for (const c of this.companions) c.follow(this.player, 0);
+
+    // Teks singkat, tidak mengganggu.
+    if (this.deathCount % 2 === 0) {
+      if (this.respawnText) {
+        this.respawnText.destroy();
+        this.respawnText = null;
+      }
+      const t = this.add
+        .text(GAME_W / 2, GAME_H / 2 - 60, randomRespawnLine(), {
+          fontFamily: 'monospace',
+          fontSize: '15px',
+          color: '#eec39a',
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.ui)
+        .setAlpha(0);
+      this.respawnText = t;
+      this.tweens.add({
+        targets: t,
+        alpha: 0.9,
+        duration: 160,
+        yoyo: true,
+        hold: 700,
+        onComplete: () => {
+          if (this.respawnText === t) this.respawnText = null;
+          t.destroy();
+        },
+      });
+    }
+  }
+
+  // =====================================================================
+  // PENGORBANAN (stage 2)
+  // =====================================================================
+
+  triggerSacrifice() {
+    if (this.transitioning) return;
+    this.transitioning = true;
+
+    // Bekukan pemain: input mati, fisika berhenti.
+    this.player.isDead = true;
+    this.player.setVelocity(0, 0);
+    this.player.body.enable = false;
+    this.player.setVisible(false);
+
+    audio.play('sacrifice');
+
+    this.cameras.main.flash(200, 240, 200, 120, false);
+
+    // Tampilkan teks dulu, lalu layar pilihan.
+    this.showCenterText(STORY.fall, 1800, () => {
+      this.scene.launch('Choice', { from: this.levelName });
+      // ChoiceScene juga harus di atas level (lihat catatan di handleEnterStory).
+      this.scene.bringToTop('Choice');
+      this.pauseForOverlay();
+    });
+  }
+
+  showCenterText(text, hold, onDone) {
+    const box = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(DEPTH.overlay);
+    const bg = this.add.rectangle(0, 0, GAME_W, 120, 0x0d0904, 0.82);
+    const t = this.add
+      .text(0, 0, text, {
+        fontFamily: 'monospace',
+        fontSize: '17px',
+        color: '#f2e0c0',
+        align: 'center',
+        wordWrap: { width: GAME_W - 160 },
+      })
+      .setOrigin(0.5);
+    box.add([bg, t]);
+    box.setAlpha(0);
+    this.tweens.add({
+      targets: box,
+      alpha: 1,
+      duration: 300,
+      onComplete: () => {
+        this.time.delayedCall(hold, () => {
+          this.tweens.add({
+            targets: box,
+            alpha: 0,
+            duration: 260,
+            onComplete: () => {
+              box.destroy();
+              onDone && onDone();
+            },
+          });
+        });
+      },
+    });
+  }
+
+  /**
+   * Dipanggil ChoiceScene setelah pemain memilih.
+   *
+   * Urutan (sesuai konsep baru):
+   *   1. Tunas yang dipilih TERBANG dari Araksa ke tengah jurang.
+   *   2. Setelah sampai, jembatan terbangun di titik itu.
+   *   3. Araksa & tunas yang tersisa muncul kembali di tepi jurang.
+   */
+  onSacrificeChosen() {
+    this.scene.resume();
+
+    const kind = GameState.sacrificed || 'A';
+    const span = this.level.bridgeSpan || [7, 25];
+    const targetX = colToX((span[0] + span[1]) / 2);
+    const targetY = GROUND_Y - 40;
+
+    // Cari tunas yang dikorbankan di antara pengikut.
+    const victim = this.companions.find((c) => c.kind === kind);
+
+    // Siapkan pemain di tepi jurang lebih dulu (tapi masih tak terlihat).
+    const leftCol = span[0];
+    this.player.setPosition(colToX(leftCol) - TILE * 0.9, GROUND_Y);
+    this.player.setVelocity(0, 0);
+
+    const finish = () => {
+      this.spawnBridge(true);
+      GameState.bridgeBuilt = true;
+
+      this.player.setVisible(true);
+      this.player.body.enable = true;
+      this.player.isDead = false;
+      this.player.refillWither();
+      this.witherShakeStarted = false;
+      this.transitioning = false;
+
+      // Tunas yang tersisa kembali mengikuti Araksa.
+      this.companions = this.companions.filter((c) => c !== victim);
+      for (const c of this.companions) c.follow(this.player, 0);
+
+      // Tunas yang dikorbankan hilang permanen.
+      if (victim) victim.setVisible(false);
+    };
+
+    if (victim) {
+      victim.flyAway(targetX, targetY, finish);
+    } else {
+      finish();
+    }
+  }
+
+  // =====================================================================
+  // TUJUAN
+  // =====================================================================
+
+  reachGoal() {
+    if (this.transitioning) return;
+    this.transitioning = true;
+
+    this.player.setVelocity(0, 0);
+    audio.play('grow');
+
+    this.cameras.main.fadeOut(220, 26, 18, 8);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      const L = this.level;
+      GameState.levelIndex = this.levelIndex + 1;
+
+      if (!L.next) {
+        this.scene.start('Ending');
+        return;
+      }
+
+      this.scene.restart({ levelName: L.next });
+    });
+  }
+
+  // =====================================================================
+  // CERITA ANTAR LAYAR
+  // =====================================================================
+
+  handleEnterStory(L) {
+    const key = L.onEnter;
+    if (!key) return;
+    if (GameState.storySeen[key]) return;
+
+    if (key === 'ending') {
+      // Ending ditangani EndingScene saat mencapai goal.
+      return;
+    }
+
+    // Adegan Kakek di layar pertama: biji -> dua tunas tumbuh.
+    if (key === 'kakek') {
+      GameState.storySeen[key] = true;
+      this.scene.launch('Kakek', { next: { type: 'resume' } });
+      // Level ada SETELAH Kakek di daftar scene, jadi tanpa bringToTop adegan
+      // ini tergambar di BELAKANG level dan dialognya tidak terlihat sama
+      // sekali (depth hanya berlaku di dalam satu scene).
+      this.scene.bringToTop('Kakek');
+      this.pauseForOverlay();
+      return;
+    }
+
+    if (key === 'story1End') {
+      GameState.storySeen[key] = true;
+      // Araksa masih membawa dua tunas di titik ini.
+      GameState.chosen = null;
+      this.scene.launch('Story', {
+        lines: STORY.stage1End,
+        speaker: 'Araksa',
+        next: { type: 'resume' },
+      });
+      this.scene.bringToTop('Story');
+      this.pauseForOverlay();
+      return;
+    }
+
+    if (key === 'stage3Start') {
+      GameState.storySeen[key] = true;
+      this.scene.launch('Story', {
+        lines: STORY.stage3Start,
+        speaker: 'Araksa',
+        next: { type: 'resume' },
+      });
+      this.scene.bringToTop('Story');
+      this.pauseForOverlay();
+    }
+  }
+
+  /**
+   * Pause level untuk menampilkan scene overlay (cerita / pilihan).
+   *
+   * PENTING: fade/flash kamera adalah tween yang ikut berhenti saat scene
+   * di-pause. Kalau fade-in masih berjalan (progress 0, tirai hitam alpha 1),
+   * layar akan tertinggal HITAM TOTAL di belakang overlay — bug yang membuat
+   * adegan Kakek tidak terlihat sama sekali. Karena itu semua efek kamera
+   * di-reset dulu supaya dunia level benar-benar tampil.
+   */
+  pauseForOverlay() {
+    this.cameras.main.resetFX();
+    this.scene.pause();
+  }
+}

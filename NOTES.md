@@ -1,0 +1,441 @@
+# NOTES — Catatan Teknis & Asumsi
+
+Dokumen ini mencatat semua keputusan dan asumsi yang diambil saat
+mengimplementasikan `TUNAS_PHASER3_SPEC.md`.
+
+---
+
+## Asumsi yang Diambil
+
+### 1. Resolusi: 960×540
+Sesuai spec §6. Dipilih karena:
+- Upscale **2× tepat** ke 1920×1080 (resolusi PC paling umum) → pixel art tajam.
+- Upscale **4× tepat** ke 3840×2160 (4K).
+- `Phaser.Scale.FIT` + `autoCenter: CENTER_BOTH` membuat aman di layar kecil.
+- `pixelArt: true` + `roundPixels: true` + CSS `image-rendering: pixelated`.
+
+### 2. Aset latar 128×128 digambar dengan skala 2× (ART_SCALE)
+Aset latar asli 128 px terlalu besar untuk kanvas 960×540 (hanya 7,5 gambar per
+layar). Dengan skala 2×, satu gambar = 256 px → 3,75 per layar, proporsinya
+lebih enak untuk platformer. Nilai ada di `src/config.js` → `ART_SCALE`.
+
+### 2b. Level dibangun dari grid tile 30 px
+Level **tidak** lagi disusun dari koordinat platform manual, tapi dari ASCII
+grid 32×18 dengan `TILE = 30` (`960 / 30 = 32`, `540 / 30 = 18`). Satu tile
+pas 30 px, dan permukaan tanah jatuh **tepat** di baris 16 (`GROUND_Y = 480`).
+
+Karakter grid di `src/data/levels.js`:
+
+| Karakter | Arti |
+|---|---|
+| `#` | Tanah dengan permukaan berumput (baris paling atas tanah) |
+| `=` | Isi tanah polos (di bawah `#`) |
+| `-` | Platform kayu (hanya permukaan atas yang padat) |
+| `.` | Kosong |
+
+Konsekuensi yang harus dijaga: **setiap level harus solvable di grid ini**.
+`validate-levels.mjs` melakukan BFS di atas permukaan tile memakai fisika
+`STATS` yang sebenarnya, jadi level yang mustahil ketahuan sebelum dimainkan.
+
+### 2c. Kenapa `TILE = 30`, bukan 32 atau 16
+- `32` px → 30 × 16,875 baris; permukaan tanah tidak jatuh di angka bulat.
+- `16` px → sprite Araksa (32×48) jadi 3 tile tinggi, terlalu kecil di layar.
+- `30` px → 32 × 18 tepat, `GROUND_Y = 480` bulat, dan tileset Kenney 18 px
+  hanya perlu diskalakan 1,667× (masih tajam dengan `pixelArt: true`).
+
+Efek samping: karena tile asli 18 px, **semua** tekstur platform diskalakan.
+Meregangkan satu tile 18 px menjadi 90 px (3,33×) membuat peti kayu terlihat
+gepeng, jadi `BootScene.makePlatformTextures()` menyusun N salinan tile
+berdampingan di kanvas selebar platform dan langsung menggambarnya pada ukuran
+final (`TILE` px per tile). Hasilnya `plat_crumble_N`, `plat_mover_N`,
+`plat_wood_N` — tidak ada peregangan sama sekali.
+
+### 2d. Trik menghilangkan "grid" pada tileset Kenney
+Setiap tile Kenney punya garis tepi biru-gelap (`0x434A5F`) selebar **2 px** di
+keempat sisi. Saat tile disusun berdampingan, garis-garis itu membentuk grid
+yang jelas terlihat — bug visual yang baru ketahuan dari pemeriksaan tangkapan
+layar, bukan dari kode.
+
+Solusinya `BootScene.makeCleanTileset()`: potong 2 px dari tiap sisi setiap
+tile, lalu regangkan bagian dalam (14 px) ke ukuran penuh (18 px). Tekstur
+hasilnya disimpan sebagai `kenney_clean` dan dipakai untuk tanah & platform
+kayu. Untuk **peti/papan** justru dipakai tilesheet asli, karena bingkai gelap
+itu bagian dari desain petinya.
+
+### 2e. Pack Kenney tidak punya tile duri
+"Pixel Platformer: Farm Expansion" tidak menyediakan tile duri. Tile 104–107
+hanya ranting kering yang tidak terbaca sebagai bahaya. Karena aturan melarang
+menambah art baru, duri tetap digambar sebagai placeholder `Graphics`
+(`tex_spike`) dan tidak diambil dari tileset.
+
+### 3. Stage 2 memakai aset background stage 1
+Folder `background stage 2` tidak ada di aset yang diberikan. Stage 2 memakai
+`langit1` / `daratan1`, dengan dekorasi berbeda agar tidak terasa sama.
+
+### 4. Nilai STATS dinaikkan dari draft spec
+Draft spec: `default jump -380`, `A -430`, `B -340`.
+
+Hasil pengukuran dengan gravitasi 1400: tinggi lompat hanya **48 / 63 / 39 px**.
+Tinggi badan pemain 42 px, jadi Tunas B **tidak bisa melompati badannya sendiri**
+— semua level menjadi mustahil.
+
+Spec §4.3 sendiri menyatakan nilai itu *"tebakan awal dan harus mudah diubah
+untuk tuning"*. Nilai final:
+
+```js
+default: { speed: 225, jump: -560, witherTime: 30 }
+A:       { speed: 285, jump: -620, witherTime: 18 }
+B:       { speed: 190, jump: -510, witherTime: 45 }
+```
+
+Hasil ukur: tinggi lompat **107 / 132 / 89 px**, jarak datar **176 / 246 / 132 px**.
+Trade-off tetap sama: A lincah tapi cepat layu, B lambat tapi tahan lama.
+
+Verifikasi otomatis ada di `validate-levels.mjs` (jalankan `node validate-levels.mjs`).
+
+### 5. Placeholder karakter dibuat via `Graphics`
+Sesuai spec §2 & §6, dan sesuai keputusan bersama: aset yang **tidak ada
+filenya** dibuat sebagai placeholder Graphics. Aset yang **ada filenya**
+(latar, pohon, rumah, tali, kayu) langsung dipakai.
+
+Folder `Tiny RPG Character Asset Pack 01` tidak dipakai karena isinya prajurit
+dan orc — tidak cocok untuk cerita anak bernama Rara dan dua tunas.
+
+### 6. Timer layu tidak aktif di level jurang (2-2)
+Level 2-2 adalah jurang pengorbanan. Kalau timer layu aktif, pemain bisa mati
+karena timer sebelum sempat jatuh ke jurang, sehingga sistem pengorbanan tidak
+terpicu. Karena itu `wither: false` di level tersebut.
+
+### 7. Araksa memakai statistik `default`, bukan tunas
+Sesuai spec §4.3: stage 1 dan awal stage 2 dimainkan sebagai Araksa dengan
+statistik `default`. Tunas baru aktif setelah pengorbanan (`GameState.chosen`).
+
+Pemain mengendalikan **Araksa** (MC), bukan tunas. Tunas A dan B mengikutinya
+sebagai sprite kecil (A di kiri, B di kanan, mengambang naik-turun). Statistik
+`speed`/`jump`/`witherTime` dari `STATS` diterapkan ke Araksa sesuai tunas yang
+masih dibawa: `default` saat membawa keduanya, lalu `A` atau `B` setelah salah
+satu dikorbankan. Ini yang membuat "rasa" bermain berubah setelah pilihan —
+bukan sekadar ganti sprite.
+
+### 8. Jembatan memakai body statis
+`Bridge` membuat `Zone` dengan static body setinggi 16 px yang permukaan
+atasnya **tepat** di `GROUND_Y`, supaya pemain tidak tersandung saat menyeberang.
+
+---
+
+## Cara Mengganti Placeholder dengan Aset Asli
+
+Desain sengaja dibuat agar penggantian aset **hanya menyentuh satu file**.
+
+### Mengganti sprite tunas / Rara / duri / biji
+
+1. Taruh file PNG di `src/assets/`, misalnya `tunas_a.png`.
+2. Daftarkan di `src/data/assets.js` pada objek `IMAGES`:
+   ```js
+   export const IMAGES = {
+     // ...
+     tex_tunasA: img('tunas_a.png'),
+   };
+   ```
+3. Selesai. `BootScene` akan memakai file itu, dan **melewati** pembuatan
+   placeholder untuk key yang sudah ada.
+
+> Catatan: `BootScene` membuat placeholder **hanya jika** teksturnya belum ada,
+> jadi cukup menambahkan baris di `IMAGES` — tidak perlu mengubah kode lain.
+> Ukuran body fisika di `Player.js` mungkin perlu disesuaikan kalau sprite baru
+> jauh lebih besar/kecil.
+
+### Mengganti audio
+
+```js
+audio.register('jump', 'assets/jump.ogg');
+```
+Kalau file tidak ada, `AudioManager` diam saja dan memakai suara prosedural.
+
+---
+
+## Struktur Proyek
+
+```
+tunas/
+  index.html
+  package.json
+  vite.config.js             # build satu-file (vite-plugin-singlefile)
+  CREDITS.md
+  NOTES.md
+  validate-levels.mjs        # validator: BFS solvability + keamanan spawn
+  src/
+    assets/                  # latar PNG + tilemap_packed.png + araksa/*.png
+    main.js                  # konfigurasi Phaser.Game
+    config.js                # GAME_W/H, PHYSICS, STATS, COLORS, DEPTH
+    GameState.js             # chosen, sacrificed, levelIndex, deaths
+    data/
+      assets.js              # IMAGES, CROPS, ARAKSA_SHEET/ORDER, ANIMS
+      tileset.js             # TILE, indeks tile Kenney, pickTile, colToX/rowToY
+      levels.js              # 10 layar sebagai grid ASCII 32x18 + metadata
+      story.js               # semua teks cerita
+    objects/
+      Player.js              # coyote, buffer, variable jump, timer layu
+      Hazard.js              # duri
+      Bridge.js              # jembatan hasil pengorbanan
+      CrumblePlatform.js     # peti runtuh (<= 20 baris logika)
+      MovingPlatform.js      # papan bergerak + carry pemain (<= 20 baris)
+      Companion.js           # tunas A & B yang mengikuti Araksa
+    scenes/
+      BootScene.js           # preload, clean tileset, platform tex, placeholder
+      MenuScene.js           # judul, MULAI, KREDIT
+      StoryScene.js          # teks cerita antar-stage
+      LevelScene.js          # SATU scene generik untuk semua layar
+                             #   + export buildLevel(scene, levelIndex)
+      KakekScene.js          # dialog Kakek -> biji jatuh -> tunas tumbuh
+      ChoiceScene.js         # layar pilihan pengorbanan
+      EndingScene.js         # biji -> pohon -> dunia hijau -> kredit
+    ui/
+      AudioManager.js        # audio aman (tidak pernah error)
+      audioInstance.js       # instance tunggal (hindari circular import)
+      DialogueBox.js         # panel dialog + potret + word-wrap
+      WitherBar.js           # bar timer layu
+```
+
+### Kenapa gambar ada di `src/assets/` bukan `public/`
+
+Gambar di-import lewat `new URL('../assets/x.png', import.meta.url)` sehingga
+Vite memasukkannya ke bundel. Dengan `vite-plugin-singlefile` +
+`assetsInlineLimit` besar, semuanya jadi data URI di dalam **satu file
+`dist/index.html`**.
+
+Ini penting: kalau memakai `<script type="module">` + file `.js` terpisah,
+membuka `index.html` lewat `file://` akan **diblokir CORS** oleh browser
+(`Cross origin requests are only supported for protocol schemes...`).
+Dengan satu file inline, game bisa dibuka cukup dengan klik dua kali.
+
+### Kenapa recolor, bukan `setTint`, untuk dunia yang pulih
+
+`setTint` di Phaser bersifat **perkalian warna**, jadi hanya bisa menggelapkan.
+Men-tint langit cokelat dengan hijau menghasilkan cokelat gelap, bukan hijau.
+Karena itu `BootScene.makeHealedTextures()` mengubah piksel per channel:
+luminance dipertahankan, lalu dipetakan ke palet hijau. Hasilnya benar-benar
+hijau. Tekstur `*_healed` dipakai di `EndingScene.healWorld()`.
+
+---
+
+## Game Feel yang Diimplementasikan
+
+Semua di `src/objects/Player.js` dan `src/config.js` → `PHYSICS`:
+
+| Fitur | Nilai | Lokasi |
+|---|---|---|
+| Gravitasi | 1400 | `PHYSICS.gravity` |
+| Kecepatan jatuh maks | 700 | `PHYSICS.maxFall` |
+| Coyote time | 100 ms | `PHYSICS.coyoteMs` |
+| Jump buffer | 120 ms | `PHYSICS.jumpBufferMs` |
+| Variable jump | × 0.45 | `PHYSICS.jumpCutMul` |
+| Akselerasi tanah | 2600 px/s² | `PHYSICS.accelGround` |
+| Akselerasi udara | 2100 px/s² | `PHYSICS.accelAir` |
+| Deselerasi tanah | 3200 px/s² | `PHYSICS.decelGround` |
+| Respawn instan | ~70 ms + shake 120 ms | `LevelScene.handleDeath` |
+
+Tambahan *juice* (tidak melanggar larangan mekanik baru):
+squash & stretch saat lompat/mendarat, getar kamera saat mati, partikel daun
+saat ending, bar layu berkedip saat kritis.
+
+---
+
+## Kendali
+
+| Tombol | Fungsi |
+|---|---|
+| Panah Kiri / `A` | Bergerak kiri |
+| Panah Kanan / `D` | Bergerak kanan |
+| Spasi / Panah Atas / `W` | Lompat (tahan = lebih tinggi) |
+| `R` | Respawn manual |
+| `F` | Layar penuh (fullscreen) |
+| Spasi / klik | Lanjut teks cerita |
+| `A` / `B` atau klik | Pilih tunas yang dikorbankan |
+
+### Overlay debug lompat (`?debug=1`)
+Tambahkan `?debug=1` di URL (mis. `http://127.0.0.1:5173/?debug=1`) untuk
+menampilkan kotak jangkauan lompat di sekitar Araksa: tinggi naik dan jarak
+datar yang mungkin dicapai dengan `STATS` yang sedang aktif, plus label
+`naik=… (nT) celah=… (nT)` di kiri bawah. Hanya muncul dengan parameter itu —
+di build final tidak ada apa pun yang tampil.
+
+Berguna saat menaruh platform: kalau kotak hijau tidak menyentuh platform
+berikutnya, level itu mustahil.
+
+---
+
+## Catatan Tema "Lose to Win"
+
+Inti tema diwujudkan secara struktural, bukan hanya naratif:
+
+1. **Stage 2 layar 2 (2-2) mustahil dilompati.** Pemain *harus* gagal.
+   Ini dibuktikan otomatis oleh `validate-levels.mjs`, yang menandai level
+   `pit` sebagai "JATUH (sesuai desain)".
+2. **Kegagalan itu membuka mekanik baru** (jembatan), bukan menghukum pemain.
+3. **Pilihan bersifat permanen** dan tidak ada yang lebih baik: A cepat tapi
+   cepat layu, B tahan lama tapi lambat.
+4. **Stage 3 memakai satu set layar yang sama** untuk kedua pilihan, dengan
+   jalur alternatif (tangga batu) supaya Tunas B yang lompatnya rendah tetap
+   bisa menamatkan.
+5. **Ending mengulang pola yang sama**: tunas terakhir mengorbankan dirinya
+   supaya dunia bisa tumbuh.
+
+---
+
+## Desain 10 Layar
+
+Batas lompat yang dipatuhi (dihitung dari `STATS` + gravitasi 1400, dinyatakan
+dalam tile 30 px):
+
+| Tunas | Naik maks | Celah datar maks | Speed | Timer layu |
+|---|---|---|---|---|
+| default (bawa A+B) | 3,7 T | 6,0 T | 225 | 30 s |
+| A | 4,6 T | 8,4 T | 285 | 18 s |
+| B | 3,1 T | 4,6 T | 190 | 45 s |
+
+Batas desain yang dipakai sengaja lebih konservatif dari kemampuan asli, supaya
+level tetap enak dimainkan (tidak menuntut lompatan sempurna):
+
+- `default`: naik ≤ 2 T, celah ≤ 4 T
+- `A`: naik ≤ 3 T, celah ≤ 6 T
+- `B`: naik ≤ 2 T, celah ≤ 3 T
+
+| Layar | Ide utama | Rintangan yang dipakai | Jalur ganda |
+|---|---|---|---|
+| 1-1 | Tanah datar untuk mengajarkan jalan & lompat | Tidak ada (aman) | Tidak |
+| 1-2 | **Panjat sawah terbuka**: naik 4 tingkat lalu turun ke goal | 7 papan bertingkat, 2 duri, latar 100% tile Kenney | **Ya** (jalur bawah) |
+| 1-3 | Lompatan lebih jauh, ritme tiga platform | Platform kayu, 1 duri | Tidak |
+| 2-1 | Mendaki tiga tingkat; duri menghukum jatuh | Platform kayu bertingkat, 3 duri | Tidak |
+| 2-2 | **Jurang mustahil** — pengorbanan dipaksa | Jurang 18 tile (tanpa platform) | Tidak |
+| 2-3 | Menyeberang lewat peti yang runtuh | Peti runtuh ×2, tanpa tanah di tengah | Tidak |
+| 3-1 | Dua jalur: lompat tinggi vs jalur bawah | Platform kayu, pilar, papan bergerak | **Ya** |
+| 3-2 | Tangga naik bertingkat dengan duri di lantai | 5 platform bertingkat, 3 duri | **Ya** |
+| 3-3 | Kombinasi peti runtuh + papan bergerak | Peti runtuh ×2, papan bergerak | **Ya** |
+| 3-4 | Menuju titik pembusukan (ending) | Peti runtuh, 2 platform, papan bergerak | **Ya** |
+
+Catatan: 2-3 dan seluruh stage 3 dimainkan **setelah** pengorbanan, jadi celah
+di sana dibatasi ≤ 3 tile supaya Tunas B (lompat paling rendah) tetap bisa
+menamatkan. Layar stage 3 punya dua jalur sehingga A dan B sama-sama sampai.
+
+### Revisi layar 1-2 — "Panjat Sawah" (terbuka)
+
+Versi sebelumnya berupa ruang silo tertutup (dinding tebal, balok langit-langit,
+tiang menggantung). Balok-balok itu tidak pernah dipijak, jadi dihapus: layar
+kini terbuka dan hanya menampilkan papan yang benar-benar dipakai bermain.
+
+Latar layar ini **100% tile Kenney** (tidak memakai PNG langit lama):
+bukit tanah berundak di garis horizon, rumah kaca (tile 64–71/80–87/96–103),
+pohon mati (92–95/108–111), pagar (38–41), dan tanaman layu (104–107). Semua
+dekor hanya visual — tanpa body fisika, jadi tidak menghalangi platform.
+
+Urutan pendaratan (grid 32×18, permukaan tanah baris 16):
+
+| Titik | Posisi | Lebar | Celah dari sebelumnya | Beda tinggi |
+|---|---|---|---|---|
+| Tanah awal | c0–6, r16 | — | — | — |
+| A | c8–9, r15 | 2 T | 1 T | naik 1 T |
+| A2 (jaring aman) | c12–14, r15 | 3 T | 2 T | turun 0 T |
+| B | c11–13, r13 | 3 T | 0 T | naik 2 T |
+| C | c15–16, r11 | 2 T | 1 T | naik 2 T |
+| D | c18–20, r9 | 3 T | 1 T | naik 2 T |
+| F (jalur bawah) | c18–19, r13 | 2 T | 0 T | turun 4 T |
+| E | c22–23, r12 | 2 T | 1 T | turun 3 T |
+| Tanah akhir | c26–31, r16 | — | 2 T | turun 4 T |
+
+Jalur utama memanjat 4 tingkat (r15 → r13 → r11 → r9) lalu turun ke goal;
+A2 dan F memberi jalur bawah/jaring aman kalau pemain meleset. Batas lompat
+yang dipakai: **naik ≤ 2 tile, celah ≤ 2 tile** (masih di bawah batas
+`default` 3,7 tile naik / 6 tile celah). Duri: satu di tepi tanah awal (c6)
+dan sepasang di dasar jurang (c24–25). Tidak ada mekanik baru.
+
+Hasil uji: bot keyboard lolos 1-2 tanpa mati; seluruh 15 sesi bot (semua
+tunas) lolos dengan 0 mati dan 0 error.
+
+---
+
+## Bug yang Ditemukan & Diperbaiki
+
+Beberapa bug hanya kelihatan dari tangkapan layar atau dari bot, bukan dari kode.
+
+| Gejala | Penyebab | Perbaikan |
+|---|---|---|
+| Grid tipis di seluruh dunia | Setiap tile Kenney punya bingkai gelap 2px | `makeCleanTileset()` memotong 2px tiap sisi |
+| Peti/papan gepeng | Satu tile 18px diregangkan jadi 90px | Tekstur utuh `plat_*_N` (tile disusun, bukan diregangkan) |
+| Layar **hitam total** saat adegan Kakek | `LevelScene` mem-pause diri saat fade-in masih berjalan; tween kamera ikut berhenti di alpha 1 | `pauseForOverlay()` memanggil `cameras.main.resetFX()` sebelum pause |
+| Dialog Kakek tidak terlihat (dunia tetap tampak) | Urutan scene: `Level` ada setelah `Kakek`, jadi level menggambar di atasnya | `this.scene.bringToTop('Kakek'/'Story'/'Choice')` |
+| Story intro dari menu cuma cokelat kosong | Tidak ada scene di belakang `Story` saat dibuka dari menu | `StoryScene` menggambar langit sendiri kalau tidak ada level di belakang |
+| Lubang jatuh terlihat seperti langit | Tidak ada latar bawah tanah | Rectangle gelap dari `GROUND_Y` ke bawah |
+| Pemain bisa melompat **melewati** gerbang goal lalu terjebak di dinding kanan (3-3) | Zona trigger hanya setinggi gerbang (3 tile) | Zona trigger diperpanjang sampai atas layar |
+| Pemain keluar layar dan hilang (2-1) | Tidak ada batas di tepi | Dinding tak terlihat di `x=-8` dan `x=GAME_W+8` |
+| Mati berulang di titik spawn (3-3, 3-4) | Duri terlalu dekat spawn | `validate-levels.mjs` memeriksa jarak duri ≥ 2 tile dari spawn |
+| `Cannot set properties of undefined (setting 'width')` | Field Player bernama `input` menimpa komponen input Phaser | Diganti `this.controls` |
+| Listener `player-died` menumpuk | `scene.restart()` tidak menghapus listener | `events.off('player-died')` sebelum mendaftar ulang |
+| Animasi Araksa error | 10 tekstur frame terpisah tidak bisa dianimasikan | Digabung jadi satu spritesheet `araksa` saat boot |
+
+---
+
+## Yang Sengaja TIDAK Dibuat
+
+Sesuai spec §10:
+
+- Tidak ada dash, wall jump, inventori, atau skill tree.
+- Tidak ada satu scene per layar (`LevelScene` generik + `data/levels.js`).
+- Tidak ada aset hasil generative AI.
+- Tidak ada `localStorage` untuk state penting (`GameState` objek biasa).
+- Tidak ada monster (spec: hanya jika semua lain selesai — waktu tidak cukup,
+  dan spec menyarankan scope kecil).
+
+---
+
+## Perintah
+
+```bash
+npm install          # pasang dependensi
+npm run dev          # server pengembangan di http://127.0.0.1:5173
+npm run build        # build statis ke dist/
+npm run preview      # cek hasil build
+node validate-levels.mjs   # buktikan semua level bisa diselesaikan A & B
+```
+
+Build memakai `base: './'` sehingga `dist/index.html` bisa dibuka langsung
+dari folder mana pun.
+
+---
+
+## Checklist Sebelum Submission
+
+- [x] Game bisa dimainkan dari menu sampai ending tanpa crash
+- [x] Kontrol terasa enak (coyote 100ms, buffer 120ms, variable jump ×0.45)
+- [x] Sistem pengorbanan berfungsi dan permanen
+- [x] Pilihan A dan B sama-sama bisa menamatkan stage 3
+- [x] Ending berjalan (biji -> pohon -> dunia hijau -> kredit -> Main Lagi)
+- [x] Tidak ada aset generative AI
+- [x] Build statis berjalan dibuka lewat `file://`
+- [x] Tidak ada error di console saat bermain normal
+- [x] Ukuran build di bawah batas 20 MB
+- [ ] **Isi `[TODO]` di `CREDITS.md`** (nama pembuat + URL + lisensi aset karakter & latar)
+- [ ] Test di Chrome dan Firefox (sudah diuji di Chromium)
+- [ ] Test di layar kecil (mis. 1366×768)
+- [ ] Kemas `dist/` + `CREDITS.md` + `NOTES.md` ke `.zip`
+
+---
+
+## Hasil Verifikasi Otomatis
+
+Semua pengujian dijalankan dengan Playwright (Chromium) terhadap build nyata.
+
+| Uji | Hasil |
+|---|---|
+| Validator level (`validate-levels.mjs`) | 10/10 lolos untuk tunas yang berlaku di stage-nya; 2-2 sengaja "JATUH (sesuai desain)" |
+| Keamanan spawn | 0 duri menempel di titik spawn |
+| Suite gabungan (`verify.mjs`) | **35 PASS / 0 FAIL / 0 ERR** |
+| Bot keyboard (`botplay.mjs`, fisika asli) | **15/15** level×tunas lolos, 0 error |
+| Playthrough penuh korbankan A | 1-1 → … → ENDING, tanpa error |
+| Playthrough penuh korbankan B | 1-1 → … → ENDING, tanpa error |
+| Build lewat HTTP | boot OK |
+| Build lewat `file://` | boot OK, bisa dibuka dengan klik dua kali |
+| Error console | 0 |
+
+Skrip uji (`verify.mjs`, `botplay.mjs`, `validate-levels.mjs`) **tidak** ikut
+dibundel ke `dist/` — hanya alat pengembangan.

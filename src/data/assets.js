@@ -1,0 +1,162 @@
+// ===========================================================================
+// assets.js — daftar isi semua visual.
+//
+// ATURAN GANTI ASET:
+//   Ada file PNG  -> tambahkan baris di IMAGES (otomatis dipakai)
+//   Tidak ada     -> dibiarkan, BootScene membuat placeholder via Graphics
+//
+// Gambar di-import lewat `new URL(..., import.meta.url)` supaya Vite
+// memasukkannya ke dalam bundel. Dengan vite-plugin-singlefile, semuanya
+// di-inline jadi data URI sehingga build bisa dibuka lewat file://.
+//
+// ============================ KREDIT ASET ==================================
+// Tileset  : Kenney "Pixel Platformer: Farm Expansion" — CC0 (kenney.nl)
+//            file: tilemap_packed.png
+// Karakter : sprite Araksa dari folder mc/ (10 frame: idle 3, jalan 4, lompat 3)
+//            Arah kiri dibuat dengan flip horizontal — tidak ada file terpisah.
+// Latar    : PNG pihak ketiga yang sudah ada di proyek (lihat CREDITS.md)
+// ===========================================================================
+
+const img = (name) => new URL(`../assets/${name}`, import.meta.url).href;
+
+/** File gambar yang BENAR-BENAR ada. */
+export const IMAGES = {
+  // --- Tileset Kenney (CC0) ---
+  kenney: img('tilemap_packed.png'),
+
+  // --- Sprite Araksa (folder mc/, hanya arah KANAN; kiri = flip) ---
+  araksa_idle_0: img('araksa/idle_0.png'),
+  araksa_idle_1: img('araksa/idle_1.png'),
+  araksa_idle_2: img('araksa/idle_2.png'),
+  araksa_walk_0: img('araksa/walk_0.png'),
+  araksa_walk_1: img('araksa/walk_1.png'),
+  araksa_walk_2: img('araksa/walk_2.png'),
+  araksa_walk_3: img('araksa/walk_3.png'),
+  araksa_jump_0: img('araksa/jump_0.png'),
+  araksa_jump_1: img('araksa/jump_1.png'),
+  araksa_jump_2: img('araksa/jump_2.png'),
+
+  // --- Latar ---
+  langit1: img('langit1.png'),
+  langit3: img('langit3.png'),
+
+  // --- Tanah / daratan ---
+  daratan1: img('daratan1.png'),
+  daratan3: img('daratan3.png'),
+  daratanKanan3: img('daratan_kanan3.png'),
+
+  // --- Dekorasi stage 1 ---
+  pohon1: img('pohon1.png'),
+  pohon2: img('pohon2.png'),
+  pohon3: img('pohon3.png'),
+  rumah: img('rumah.png'),
+
+  // --- Dekorasi stage 3 ---
+  pohonBesar3: img('pohon_besar3.png'),
+  tali3: img('tali3.png'),
+  kayu3: img('kayu3.png'),
+};
+
+/**
+ * Potongan (crop) dari file di atas.
+ * Banyak PNG berupa tile 128x128 dengan objek kecil di tengah + ruang kosong.
+ * Crop ke kotak isinya supaya bisa diletakkan tepat di atas garis tanah.
+ */
+export const CROPS = {
+  // Strip permukaan tanah (bagian berwarna dari tile daratan), skala 2x.
+  ground_strip: { src: 'daratan1', x: 0, y: 97, w: 128, h: 31, scale: 2 },
+  // Strip tipis untuk platform gantung.
+  ground_ledge: { src: 'daratan1', x: 0, y: 97, w: 128, h: 20, scale: 2 },
+  // Tepi jurang (dipakai kalau segment cukup lebar).
+  ground_edge_left: { src: 'daratan3', x: 0, y: 97, w: 128, h: 31, scale: 2 },
+  ground_edge_right: { src: 'daratan_kanan3', x: 0, y: 97, w: 128, h: 31, scale: 2 },
+
+  // Dekorasi, di-crop ke kotak isinya.
+  c_pohon1: { src: 'pohon1', x: 18, y: 58, w: 37, h: 46, scale: 2 },
+  c_pohon2: { src: 'pohon2', x: 0, y: 28, w: 128, h: 77, scale: 2 },
+  c_pohon3: { src: 'pohon3', x: 76, y: 60, w: 21, h: 38, scale: 2 },
+  c_rumah: { src: 'rumah', x: 47, y: 60, w: 47, h: 40, scale: 2 },
+  c_pohonBesar3: { src: 'pohonBesar3', x: 5, y: 26, w: 65, h: 80, scale: 2 },
+  c_tali3: { src: 'tali3', x: 57, y: 81, w: 25, h: 19, scale: 2 },
+  c_kayu3: { src: 'kayu3', x: 24, y: 83, w: 34, h: 18, scale: 2 },
+};
+
+/**
+ * Susunan frame pada spritesheet Araksa yang dibuat saat boot.
+ *
+ * Sepuluh file PNG digabung menjadi SATU tekstur ('araksa') oleh BootScene,
+ * lalu dianimasikan dengan nomor frame. Ini lebih kokoh daripada menganimasikan
+ * 10 tekstur terpisah, karena Phaser hanya perlu satu sumber frame.
+ *
+ * Urutan (indeks 0..9):
+ *   0,1,2  = diam (idle)
+ *   3,4,5,6 = jalan (walk)
+ *   7,8,9  = lompat (jump)
+ */
+export const ARAKSA_SHEET = 'araksa';
+export const ARAKSA_FRAME_W = 32;
+export const ARAKSA_FRAME_H = 48;
+
+/** Urutan file sumber, sesuai indeks frame di atas. */
+export const ARAKSA_ORDER = [
+  'araksa_idle_0',
+  'araksa_idle_1',
+  'araksa_idle_2',
+  'araksa_walk_0',
+  'araksa_walk_1',
+  'araksa_walk_2',
+  'araksa_walk_3',
+  'araksa_jump_0',
+  'araksa_jump_1',
+  'araksa_jump_2',
+];
+
+/** Indeks frame per pose. */
+export const ARAKSA_FRAMES = {
+  idle: [0, 1, 2],
+  walk: [3, 4, 5, 6],
+  jumpUp: 7,
+  jumpPeak: 8,
+  jumpDown: 9,
+};
+
+/**
+ * Animasi Araksa. Semua memakai frame arah KANAN; arah kiri dicapai dengan
+ * setFlipX(true) di Player, jadi tidak perlu animasi terpisah.
+ */
+export const ANIMS = {
+  araksa_idle: {
+    key: ARAKSA_SHEET,
+    frames: ARAKSA_FRAMES.idle,
+    frameRate: 7,
+    repeat: -1,
+  },
+  araksa_walk: {
+    key: ARAKSA_SHEET,
+    frames: ARAKSA_FRAMES.walk,
+    frameRate: 11,
+    repeat: -1,
+  },
+  araksa_jump: {
+    key: ARAKSA_SHEET,
+    frames: [ARAKSA_FRAMES.jumpUp, ARAKSA_FRAMES.jumpPeak, ARAKSA_FRAMES.jumpDown],
+    frameRate: 10,
+    repeat: 0,
+  },
+};
+
+/**
+ * Slot yang BELUM punya file. BootScene menggambar placeholder-nya
+ * memakai Phaser Graphics, lalu didaftarkan sebagai texture.
+ *
+ * Kalau nanti Anda punya file, tambahkan key yang sama di IMAGES di atas;
+ * BootScene akan memakai file itu dan melewati placeholder.
+ */
+export const PLACEHOLDERS = [
+  'tex_tunasA',
+  'tex_tunasB',
+  'tex_spike',
+  'tex_seed',
+  'tex_kakek',
+  'tex_araksa_portrait',
+];

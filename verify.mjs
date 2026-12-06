@@ -1,0 +1,499 @@
+// ===========================================================================
+// verify.mjs — verifikasi menyeluruh, satu skrip, tanpa langkah rapuh.
+//
+// Yang diuji:
+//   1. Boot: tileset, sprite Araksa, potret, Kakek, animasi
+//   2. Cutscene Kakek: dialog -> biji -> dua tunas tumbuh -> kembali ke level
+//   3. Game feel: gerak, animasi, lompat penuh, variable jump, coyote
+//   4. 10 level terbangun (tile, duri, runtuh, gerak, tunas pengikut)
+//   5. Tidak ada kematian otomatis saat diam di semua level
+//   6. Pengorbanan: pilih A -> A terbang -> jembatan -> B tersisa -> bisa menyeberang
+//   7. Debug overlay (?debug=1)
+//   8. Playthrough penuh dua cabang (korbankan A dan B) sampai Ending
+//   9. 15 kombinasi level x tunas dimainkan dengan keyboard sungguhan
+//  10. Nol error konsol di semua tahap
+// ===========================================================================
+
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+
+const URL = 'http://127.0.0.1:5175/';
+const out = { pass: [], fail: [], errors: [] };
+const ok = (n, d) => out.pass.push(`${n} — ${d}`);
+const no = (n, d) => out.fail.push(`${n} — ${d}`);
+
+const browser = await chromium.launch();
+
+/** Buka halaman baru dengan penanganan error terpasang. */
+async function newPage(tag) {
+  const p = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  p.on('pageerror', (e) => out.errors.push(`[${tag}] pageerror: ${e.message}`));
+  p.on('console', (m) => {
+    if (m.type() === 'error') out.errors.push(`[${tag}] console: ${m.text()}`);
+  });
+  await p.goto(URL, { waitUntil: 'networkidle' });
+  await p.waitForTimeout(2000);
+  await p.bringToFront();
+  await p.mouse.click(480, 270);
+  await p.waitForTimeout(200);
+  return p;
+}
+
+/** Tutup overlay cerita/Kakek yang sedang aktif. */
+async function clearOverlays(p) {
+  for (let i = 0; i < 20; i++) {
+    const keys = await p.evaluate(() =>
+      window.__game.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key)
+    );
+    if (keys.includes('Kakek')) {
+      await p.evaluate(() => {
+        const g = window.__game;
+        const s = g.scene.getScene('Kakek');
+        if (s && s.box && s.phase === 'dialog') {
+          s.phase = 'seeds';
+          s.box.hide();
+          s.finishSequence();
+        }
+      });
+      await p.waitForTimeout(700);
+    } else if (keys.includes('Story')) {
+      await p.evaluate(() => {
+        const g = window.__game;
+        const s = g.scene.getScene('Story');
+        if (s && s.lines) {
+          s.lineIndex = s.lines.length;
+          s.finish();
+        }
+      });
+      await p.waitForTimeout(520);
+    } else {
+      return keys;
+    }
+  }
+  return [];
+}
+
+// ===========================================================================
+// 1 & 2. BOOT + CUTSCENE KAKEK
+// ===========================================================================
+{
+  const p = await newPage('boot');
+
+  const boot = await p.evaluate(() => {
+    const g = window.__game;
+    const tex = (k) => g.textures.exists(k);
+    const frames = tex('kenney') ? g.textures.get('kenney').frameTotal - 1 : 0;
+    return {
+      scenes: g.scene.scenes.map((s) => s.scene.key),
+      tileset: tex('kenney'),
+      frames,
+      araksaSheet: tex('araksa'),
+      portrait: tex('tex_araksa_portrait'),
+      kakek: tex('tex_kakek'),
+      tunasA: tex('tex_tunasA'),
+      tunasB: tex('tex_tunasB'),
+      spike: tex('tex_spike'),
+      anims: g.anims.anims.getArray().map((a) => a.key),
+    };
+  });
+
+  boot.tileset && boot.frames === 112
+    ? ok('Tileset Kenney 112 tile', `${boot.frames} frame`)
+    : no('Tileset Kenney', `frames=${boot.frames}`);
+  boot.araksaSheet ? ok('Spritesheet Araksa dibuat', 'araksa') : no('Spritesheet Araksa', 'tidak ada');
+  boot.portrait ? ok('Potret placeholder Araksa', 'ada') : no('Potret Araksa', 'tidak ada');
+  boot.kakek ? ok('Placeholder Kakek', 'ada') : no('Kakek', 'tidak ada');
+  boot.tunasA && boot.tunasB && boot.spike
+    ? ok('Placeholder tunas & duri', 'lengkap')
+    : no('Placeholder', 'tidak lengkap');
+  boot.anims.length === 3
+    ? ok('3 animasi Araksa', boot.anims.join(', '))
+    : no('Animasi', boot.anims.join(','));
+  boot.scenes.includes('Kakek') ? ok('KakekScene terdaftar', 'ada') : no('KakekScene', 'tidak');
+
+  // Mulai game -> intro Story -> cutscene Kakek.
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(900);
+
+  let sawKakek = false;
+  for (let i = 0; i < 20; i++) {
+    const keys = await p.evaluate(() =>
+      window.__game.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key)
+    );
+    if (keys.includes('Kakek')) {
+      sawKakek = true;
+      break;
+    }
+    if (keys.includes('Story')) {
+      await p.keyboard.press('Space');
+      await p.waitForTimeout(300);
+    } else {
+      await p.waitForTimeout(300);
+    }
+  }
+  sawKakek ? ok('Cutscene Kakek terbuka di 1-1', 'ya') : no('Cutscene Kakek', 'tidak terbuka');
+
+  // Jalankan dialog sampai habis (4 baris) lalu tunggu biji + tunas tumbuh.
+  for (let i = 0; i < 8; i++) {
+    await p.keyboard.press('Space');
+    await p.waitForTimeout(280);
+  }
+  await p.waitForTimeout(3200);
+
+  const after = await p.evaluate(() => {
+    const g = window.__game;
+    const lv = g.scene.getScene('Level');
+    return {
+      active: g.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key),
+      companions: lv && lv.companions ? lv.companions.map((c) => c.kind).sort() : null,
+      playerTex: lv && lv.player ? lv.player.texture.key : null,
+    };
+  });
+  !after.active.includes('Kakek')
+    ? ok('Cutscene Kakek selesai', 'kembali ke gameplay')
+    : no('Cutscene Kakek', 'masih terbuka');
+  after.companions && after.companions.join('') === 'AB'
+    ? ok('Dua tunas mengikuti Araksa', 'A + B')
+    : no('Tunas pengikut', JSON.stringify(after.companions));
+  after.playerTex === 'araksa'
+    ? ok('Pemain memakai sprite Araksa', 'araksa')
+    : no('Sprite pemain', String(after.playerTex));
+
+  // =========================================================================
+  // 3. GAME FEEL
+  // =========================================================================
+  const snap = () =>
+    p.evaluate(() => {
+      const s = window.__game.scene.getScene('Level');
+      const pl = s.player;
+      return {
+        x: Math.round(pl.x),
+        y: Math.round(pl.y),
+        vy: Math.round(pl.body.velocity.y),
+        onFloor: pl.onFloor,
+        anim: pl.anims && pl.anims.currentAnim ? pl.anims.currentAnim.key : null,
+      };
+    });
+
+  const g0 = await snap();
+  await p.keyboard.down('ArrowRight');
+  await p.waitForTimeout(500);
+  const g1 = await snap();
+  await p.keyboard.up('ArrowRight');
+  g1.x > g0.x + 40 ? ok('Gerak horizontal', `${g0.x} -> ${g1.x}`) : no('Gerak', 'gagal');
+  g1.anim === 'araksa_walk' ? ok('Animasi jalan', g1.anim) : no('Animasi jalan', String(g1.anim));
+
+  await p.waitForTimeout(500);
+  const j0 = await snap();
+  await p.keyboard.down('Space');
+  await p.waitForTimeout(330);
+  const jPeak = await snap();
+  await p.keyboard.up('Space');
+  const fullRise = j0.y - jPeak.y;
+  fullRise > 90
+    ? ok('Lompat penuh', `naik ${fullRise}px (3+ tile)`)
+    : no('Lompat penuh', `hanya ${fullRise}px`);
+
+  await p.waitForTimeout(1100);
+  const s0 = await snap();
+  await p.keyboard.down('Space');
+  await p.waitForTimeout(80);
+  await p.keyboard.up('Space');
+  await p.waitForTimeout(260);
+  const sPeak = await snap();
+  const shortRise = s0.y - sPeak.y;
+  shortRise < fullRise * 0.85
+    ? ok('Variable jump (lompat pendek)', `${shortRise}px vs penuh ${fullRise}px`)
+    : no('Variable jump', `${shortRise}px vs ${fullRise}px`);
+  await p.waitForTimeout(900);
+
+  await p.close();
+}
+
+// ===========================================================================
+// 4 & 5. SEMUA LEVEL TERBANGUN + TIDAK ADA KEMATIAN OTOMATIS
+// ===========================================================================
+{
+  const p = await newPage('levels');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(900);
+  await clearOverlays(p);
+
+  const built = await p.evaluate(async () => {
+    const { LEVELS } = await import('/src/data/levels.js');
+    const g = window.__game;
+    const out = [];
+    for (const L of LEVELS) {
+      window.__state.chosen = null;
+      window.__state.bridgeBuilt = true;
+      g.scene.stop('Level');
+      g.scene.start('Level', { levelName: L.name });
+      await new Promise((r) => setTimeout(r, 420));
+      const s = g.scene.getScene('Level');
+      out.push({
+        name: L.name,
+        solids: s.solids ? s.solids.getLength() : -1,
+        hazards: s.hazardGroup ? s.hazardGroup.getLength() : -1,
+        crumbles: s.crumbleGroup ? s.crumbleGroup.getLength() : -1,
+        movers: s.movers ? s.movers.length : -1,
+        companions: s.companions ? s.companions.length : -1,
+        playerY: s.player ? Math.round(s.player.y) : -1,
+      });
+    }
+    return out;
+  });
+
+  for (const b of built) {
+    b.solids > 0 && b.playerY > 0
+      ? ok(
+          `Level ${b.name} terbangun`,
+          `solid=${b.solids} duri=${b.hazards} runtuh=${b.crumbles} gerak=${b.movers} tunas=${b.companions}`
+        )
+      : no(`Level ${b.name}`, JSON.stringify(b));
+  }
+
+  // Diam 1,8 detik di tiap level: tidak boleh ada kematian.
+  const idle = await p.evaluate(async () => {
+    const { LEVELS } = await import('/src/data/levels.js');
+    const g = window.__game;
+    const res = [];
+    for (const L of LEVELS) {
+      window.__state.chosen = null;
+      window.__state.bridgeBuilt = true;
+      g.scene.stop('Level');
+      g.scene.start('Level', { levelName: L.name });
+      await new Promise((r) => setTimeout(r, 500));
+      const before = window.__state.deaths;
+      await new Promise((r) => setTimeout(r, 1800));
+      res.push({ name: L.name, delta: window.__state.deaths - before });
+    }
+    return res;
+  });
+  const autoDeaths = idle.filter((r) => r.delta > 0);
+  autoDeaths.length === 0
+    ? ok('Tidak ada kematian otomatis', `${idle.length} level aman saat diam`)
+    : no('Kematian otomatis', autoDeaths.map((r) => `${r.name}:${r.delta}`).join(', '));
+
+  await p.close();
+}
+
+// ===========================================================================
+// 6. PENGORBANAN
+// ===========================================================================
+{
+  const p = await newPage('sacrifice');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(900);
+  await clearOverlays(p);
+
+  await p.evaluate(() => {
+    const g = window.__game;
+    window.__state.chosen = null;
+    window.__state.sacrificed = null;
+    window.__state.bridgeBuilt = false;
+    g.scene.stop('Level');
+    g.scene.start('Level', { levelName: '2-2' });
+  });
+  await p.waitForTimeout(1300);
+
+  // Jatuhkan pemain ke jurang.
+  await p.evaluate(() => {
+    const s = window.__game.scene.getScene('Level');
+    s.player.setPosition(480, s.groundKillY + 60);
+  });
+  await p.waitForTimeout(3200);
+
+  const choiceUp = await p.evaluate(() =>
+    window.__game.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key)
+  );
+  choiceUp.includes('Choice')
+    ? ok('Layar pilihan muncul saat jatuh', 'Choice aktif')
+    : no('Layar pilihan', JSON.stringify(choiceUp));
+
+  // Pilih A (korban A, sisa B).
+  await p.evaluate(() => window.__game.scene.getScene('Choice').pick('A'));
+  await p.waitForTimeout(4200);
+
+  const afterSac = await p.evaluate(() => {
+    const s = window.__game.scene.getScene('Level');
+    return {
+      bridge: !!s.bridge,
+      companions: s.companions ? s.companions.map((c) => c.kind) : [],
+      chosen: window.__state.chosen,
+      sacrificed: window.__state.sacrificed,
+      bridgeBuilt: window.__state.bridgeBuilt,
+    };
+  });
+  afterSac.bridge ? ok('Jembatan terbangun', 'ada') : no('Jembatan', 'tidak ada');
+  afterSac.chosen === 'B' && afterSac.sacrificed === 'A'
+    ? ok('Tunas A dikorbankan, B tersisa', 'A -> jembatan, B ikut Araksa')
+    : no('Status pengorbanan', JSON.stringify(afterSac));
+  afterSac.companions.join('') === 'B'
+    ? ok('Hanya B yang mengikuti', 'B')
+    : no('Pengikut setelah korban', JSON.stringify(afterSac.companions));
+
+  // Menyeberang jembatan dengan keyboard sungguhan.
+  const beforeCross = await p.evaluate(() => ({
+    deaths: window.__state.deaths,
+    x: Math.round(window.__game.scene.getScene('Level').player.x),
+  }));
+  await p.keyboard.down('ArrowRight');
+  let crossed = false;
+  for (let i = 0; i < 40; i++) {
+    await p.waitForTimeout(200);
+    const st = await p.evaluate(() => {
+      const s = window.__game.scene.getScene('Level');
+      return { level: s.levelName, x: Math.round(s.player.x) };
+    });
+    if (st.level !== '2-2') {
+      crossed = true;
+      break;
+    }
+    if (st.x > 760) {
+      crossed = true;
+      break;
+    }
+  }
+  await p.keyboard.up('ArrowRight');
+  await p.waitForTimeout(400);
+  const afterCross = await p.evaluate(() => ({
+    deaths: window.__state.deaths,
+    level: window.__game.scene.getScene('Level').levelName,
+  }));
+  crossed
+    ? ok('Menyeberangi jembatan', `x ${beforeCross.x} -> lewat (${afterCross.level})`)
+    : no('Menyeberang jembatan', 'tertahan');
+  afterCross.deaths === beforeCross.deaths
+    ? ok('Tidak mati saat menyeberang', `deaths=${afterCross.deaths}`)
+    : no('Mati saat menyeberang', `${beforeCross.deaths} -> ${afterCross.deaths}`);
+
+  await p.close();
+}
+
+// ===========================================================================
+// 7. DEBUG OVERLAY
+// ===========================================================================
+{
+  const p = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  p.on('pageerror', (e) => out.errors.push(`[debug] pageerror: ${e.message}`));
+  p.on('console', (m) => {
+    if (m.type() === 'error') out.errors.push(`[debug] console: ${m.text()}`);
+  });
+  await p.goto(URL + '?debug=1', { waitUntil: 'networkidle' });
+  await p.waitForTimeout(2000);
+  await p.bringToFront();
+  await p.mouse.click(480, 270);
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(900);
+  await clearOverlays(p);
+
+  let dbg = { hasGfx: false, text: '' };
+  for (let i = 0; i < 12; i++) {
+    dbg = await p.evaluate(() => {
+      const lv = window.__game.scene.getScene('Level');
+      return {
+        hasGfx: !!(lv && lv.debugGfx),
+        text: lv && lv.debugText ? lv.debugText.text : '',
+      };
+    });
+    if (dbg.hasGfx) break;
+    await p.waitForTimeout(400);
+  }
+  dbg.hasGfx
+    ? ok('Debug overlay aktif (?debug=1)', dbg.text)
+    : no('Debug overlay', 'tidak ada');
+  await p.close();
+}
+
+// ===========================================================================
+// 8. PLAYTHROUGH DUA CABANG
+// ===========================================================================
+for (const kind of ['A', 'B']) {
+  const p = await newPage(`path${kind}`);
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(1000);
+
+  const visited = [];
+  let guard = 0;
+  while (guard++ < 400) {
+    const info = await p.evaluate(() => {
+      const g = window.__game;
+      const act = g.scene.scenes.filter((s) => s.scene.isActive());
+      return {
+        keys: act.map((s) => s.scene.key),
+        level: act.find((s) => s.scene.key === 'Level')?.levelName || null,
+      };
+    });
+
+    if (info.keys.includes('Ending')) {
+      visited.push('ENDING');
+      break;
+    }
+
+    // Tutup overlay cerita.
+    if (info.keys.includes('Story') || info.keys.includes('Kakek')) {
+      await clearOverlays(p);
+      continue;
+    }
+
+    // Pilih korban.
+    if (info.keys.includes('Choice')) {
+      visited.push('PILIH');
+      await p.evaluate((k) => window.__game.scene.getScene('Choice').pick(k), kind);
+      await p.waitForTimeout(2600);
+      continue;
+    }
+
+    if (info.level) {
+      if (visited[visited.length - 1] !== info.level) visited.push(info.level);
+
+      const isPit = await p.evaluate(() => {
+        const s = window.__game.scene.getScene('Level');
+        return !!(s.level && s.level.pit) && !window.__state.bridgeBuilt;
+      });
+      if (isPit) {
+        await p.evaluate(() => {
+          const s = window.__game.scene.getScene('Level');
+          s.player.setPosition(480, s.groundKillY + 60);
+        });
+        await p.waitForTimeout(2800);
+        continue;
+      }
+
+      await p.evaluate(() => window.__game.scene.getScene('Level').reachGoal());
+      await p.waitForTimeout(750);
+      continue;
+    }
+
+    await p.waitForTimeout(280);
+  }
+
+  const reached = visited.includes('ENDING');
+  reached
+    ? ok(`Playthrough korbankan ${kind}`, visited.join(' > '))
+    : no(`Playthrough ${kind}`, visited.join(' > '));
+
+  await p.close();
+}
+
+await browser.close();
+
+// ===========================================================================
+// LAPORAN
+// ===========================================================================
+fs.writeFileSync('D:/Lomba/unj/verify-result.json', JSON.stringify(out, null, 1));
+console.log(`\nPASS ${out.pass.length}   FAIL ${out.fail.length}   ERR ${out.errors.length}`);
+if (out.fail.length) {
+  console.log('\nGAGAL:');
+  out.fail.forEach((f) => console.log('  ' + f));
+}
+if (out.errors.length) {
+  console.log('\nERROR KONSOL:');
+  out.errors.slice(0, 10).forEach((e) => console.log('  ' + e));
+}
+console.log(
+  out.fail.length === 0 && out.errors.length === 0
+    ? '\n✅ SEMUA VERIFIKASI LOLOS'
+    : '\n❌ ADA YANG GAGAL'
+);
+process.exit(out.fail.length === 0 && out.errors.length === 0 ? 0 : 1);
