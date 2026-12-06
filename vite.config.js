@@ -14,7 +14,10 @@ export default defineConfig({
   plugins: [viteSingleFile()],
   server: {
     host: '127.0.0.1',
-    port: 5173,
+    // 5175 (bukan default 5173) supaya `npm run dev` biasa langsung cocok
+    // dengan URL yang dipakai verify.mjs dan botplay.mjs.
+    port: 5175,
+    strictPort: true,
     open: false,
   },
   build: {

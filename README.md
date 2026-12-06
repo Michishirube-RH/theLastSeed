@@ -41,14 +41,15 @@ npx playwright install chromium
 ## 3. Menjalankan saat pengembangan
 
 ```bash
-npm run dev -- --port 5175
+npm run dev
 ```
 
 Lalu buka **http://127.0.0.1:5175/**.
 
-> Kenapa 5175? `vite.config.js` memakai port 5173, tetapi `verify.mjs` dan
-> `botplay.mjs` menulis URL `http://127.0.0.1:5175/`. Kalau hanya ingin main,
-> `npm run dev` biasa (port 5173) juga boleh.
+> Port 5175 sudah jadi bawaan di `vite.config.js` (dengan `strictPort`), supaya
+> `npm run dev` biasa langsung cocok dengan URL yang dipakai `verify.mjs` dan
+> `botplay.mjs`. Kalau port itu sedang dipakai proses lain, Vite akan berhenti
+> dengan pesan jelas — matikan proses tersebut dulu.
 
 ## 4. Build
 
@@ -84,7 +85,7 @@ Zip siap kumpul: `TUNAS.zip` (berisi `index.html`, `NOTES.md`, `CREDITS.md`).
 | Perintah | Yang diperiksa | Butuh dev server? |
 |---|---|---|
 | `node validate-levels.mjs` | Semua level bisa diselesaikan + tidak ada duri di titik spawn | Tidak |
-| `node verify.mjs` | 38 cek: boot, tileset, sprite, 10 level, fisika, UI, kanvas jembatan | **Ya** (port 5175) |
+| `node verify.mjs` | 41 cek: boot, tileset, sprite, 10 level, fisika, UI, menu, kanvas jembatan | **Ya** (port 5175) |
 | `node botplay.mjs` | Bot keyboard memainkan 15 sesi (semua level & tunas) | **Ya** (port 5175) |
 
 Contoh menjalankan satu level saja (PowerShell):
@@ -102,7 +103,7 @@ $env:TRACE='1'; $env:ONLY='1-2'; node botplay.mjs
 Hasil yang diharapkan:
 
 - `validate-levels.mjs` → `✅ SEMUA LAYAR LOLOS`
-- `verify.mjs` → `PASS 38  FAIL 0  ERR 0`
+- `verify.mjs` → `PASS 41  FAIL 0  ERR 0`
 - `botplay.mjs` → semua baris `LOLOS`, `ERRORS: 0`
 
 `verify.mjs` juga menulis ringkasan ke `verify-result.json`.
@@ -172,7 +173,7 @@ node validate-levels.mjs
 | Gejala | Penyebab & solusi |
 |---|---|
 | Layar putih saat buka `index.html` | Itu `index.html` root (butuh Vite). Pakai `dist/index.html` hasil `npm run build` |
-| `verify`/`botplay` gagal connect | Dev server belum jalan atau bukan di port 5175. Jalankan `npm run dev -- --port 5175` |
+| `verify`/`botplay` gagal connect | Dev server belum jalan. Jalankan `npm run dev` (port 5175 sudah bawaan) |
 | `Executable doesn't exist` (Playwright) | Belum install browser: `npx playwright install chromium` |
 | Perubahan level tidak terlihat | Build belum diperbarui: `npm run build`, lalu buka ulang `dist/index.html` |
 | Suara tidak keluar | Browser memblokir audio sebelum interaksi pertama; klik/tekan tombol dulu |

@@ -415,6 +415,10 @@ Beberapa bug hanya kelihatan dari tangkapan layar atau dari bot, bukan dari kode
 | Listener `player-died` menumpuk | `scene.restart()` tidak menghapus listener | `events.off('player-died')` sebelum mendaftar ulang |
 | Animasi Araksa error | 10 tekstur frame terpisah tidak bisa dianimasikan | Digabung jadi satu spritesheet `araksa` saat boot |
 | Hover tombol menu terasa "delay" (baru nyala saat kursor sudah masuk separuh tombol) | Hit area container diberi rect `(-w/2, -h/2, w, h)`, padahal Phaser sudah menambahkan `displayOrigin` (`w/2, h/2`) sebelum menguji — area klik jadi bergeser 120 px ke kiri & 23 px ke atas | Rect hit area dimulai dari `(0, 0, w, h)` di `MenuScene.makeButton` dan `ChoiceScene.makeCard` |
+| Tombol **MULAI** mati total setelah pemain kembali ke menu (mis. "MAIN LAGI" di ending) | `MenuScene.starting` di-set `true` di `startGame()` tapi tidak pernah di-reset; instance scene dipakai ulang sehingga menu berikutnya langsung `return` | `this.starting = false` + `this.creditsBox = null` di awal `create()` |
+| Menekan **Spasi** di layar KREDIT malah memulai game | `keydown-SPACE`/`keydown-ENTER` didaftarkan global di `create()`, jadi tetap aktif walau kredit menutupi layar | `startGame()` berhenti kalau `this.creditsBox` terbuka; kredit ditutup oleh listener `keydown` sendiri yang dilepas manual (`keyboard.off`) supaya tidak menumpuk |
+| Subtitle menu nyaris tak terbaca | Teks `#eec39a` di atas langit `#e0af86` = kontras **1.2:1** | Teks `#fff0d6` + pita gelap `0x3b2415` alpha 0.55 bergaris emas |
+| Awan di menu terlihat gepeng memanjang | `langit1` (128×128) di-scale `(8, 4.4)` — melar 1.82× ke samping | Skala seragam `GAME_H / 128`, diulang horizontal |
 
 ---
 
@@ -472,7 +476,7 @@ Semua pengujian dijalankan dengan Playwright (Chromium) terhadap build nyata.
 |---|---|
 | Validator level (`validate-levels.mjs`) | 10/10 lolos untuk tunas yang berlaku di stage-nya; 2-2 sengaja "JATUH (sesuai desain)" |
 | Keamanan spawn | 0 duri menempel di titik spawn |
-| Suite gabungan (`verify.mjs`) | **38 PASS / 0 FAIL / 0 ERR** |
+| Suite gabungan (`verify.mjs`) | **41 PASS / 0 FAIL / 0 ERR** |
 | Bot keyboard (`botplay.mjs`, fisika asli) | **15/15** level×tunas lolos, 0 error |
 | Playthrough penuh korbankan A | 1-1 → … → ENDING, tanpa error |
 | Playthrough penuh korbankan B | 1-1 → … → ENDING, tanpa error |

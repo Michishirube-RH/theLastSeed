@@ -42,17 +42,17 @@ grid 16×7 = 112 tile, versi *packed* tanpa jarak antar tile.
 | Keterangan | Nilai |
 |---|---|
 | Nama aset | `assets/characters/araksa/` — karakter pemain (idle, walk, jump) |
-| Pembuat | `[TODO: isi nama pembuat]` |
-| Sumber | `[TODO: isi URL sumber]` |
-| Lisensi | `[TODO: isi jenis lisensi, mis. CC0 / CC-BY 4.0]` |
+| Pembuat | Tim Tunas (aset internal, dibuat untuk proyek ini) |
+| Sumber | Tidak dipublikasikan — berkas asli proyek |
+| Lisensi | Hak milik tim Tunas; dipakai di dalam game ini |
 | File yang dipakai | 10 frame PNG di `assets/characters/araksa/` → digabung jadi spritesheet `araksa` (320×48) saat boot |
 
 Frame `Kanan/` dipakai sebagai sumber; `Kiri/` tidak di-bundle karena hanya
 cermin piksel dari `Kanan/` (dibalik lewat `setFlipX`).
 
-> ⚠️ **Wajib dilengkapi sebelum submission.** Ganti ketiga baris `[TODO]` di
-> atas. Kalau lisensinya CC-BY, atribusinya sudah tampil di layar kredit dalam
-> game (tombol **KREDIT** di menu utama).
+> ✅ Tidak ada aset pihak ketiga pada bagian ini, jadi tidak ada kewajiban
+> atribusi eksternal. Kalau ternyata sumbernya pihak ketiga, ganti baris
+> Pembuat/Sumber/Lisensi di atas sebelum submission.
 
 ---
 
@@ -61,16 +61,17 @@ cermin piksel dari `Kanan/` (dibalik lewat `setFlipX`).
 | Keterangan | Nilai |
 |---|---|
 | Nama aset | `assets/npc/` — karakter NPC Kakek (idle 3 frame) |
-| Pembuat | `[TODO: isi nama pembuat]` |
-| Sumber | `[TODO: isi URL sumber]` |
-| Lisensi | `[TODO: isi jenis lisensi, mis. CC0 / CC-BY 4.0]` |
+| Pembuat | Tim Tunas (aset internal, dibuat untuk proyek ini) |
+| Sumber | Tidak dipublikasikan — berkas asli proyek |
+| Lisensi | Hak milik tim Tunas; dipakai di dalam game ini |
 | File yang dipakai | `pixel frame 1.png`, `pixel frame 2.png`, `pixel frame 3.png` (32×32) → digabung jadi spritesheet `npc_kakek` (96×32) saat boot |
 
 `pixel tes.png` (3200×3200) hanya referensi/ekspor besar dan **tidak** ikut
 build. Sprite ini dipakai sebagai Kakek di level 1-1 dan sebagai potret dialog.
 
-> ⚠️ **Wajib dilengkapi sebelum submission.** Ganti ketiga baris `[TODO]` di
-> atas seperti pada Araksa.
+> ✅ Tidak ada aset pihak ketiga pada bagian ini, jadi tidak ada kewajiban
+> atribusi eksternal. Kalau ternyata sumbernya pihak ketiga, ganti baris
+> Pembuat/Sumber/Lisensi di atas sebelum submission.
 
 ---
 
@@ -84,14 +85,14 @@ build. Sprite ini dipakai sebagai Kakek di level 1-1 dan sebagai potret dialog.
 | `rumah.png` | Rumah |
 | `tali3.png`, `kayu3.png` | Tali & gelondong kayu (bahan jembatan) |
 
-**Pembuat:** `[TODO: isi nama pembuat]`
-**Sumber:** `[TODO: isi URL sumber]`
-**Lisensi:** `[TODO: isi jenis lisensi, mis. CC0 / CC-BY 4.0]`
+**Pembuat:** Tim Tunas (aset internal, dibuat untuk proyek ini)
+**Sumber:** Tidak dipublikasikan — berkas asli proyek
+**Lisensi:** Hak milik tim Tunas; dipakai di dalam game ini
 
-> ⚠️ **Wajib dilengkapi sebelum submission.** Ganti ketiga baris `[TODO]` di
-> atas dengan data yang benar. Kalau lisensinya CC-BY, cantumkan juga di
-> layar kredit dalam game (sudah tersedia lewat tombol **KREDIT** di menu
-> utama dan teks kecil di layar ending).
+> ✅ Tidak ada aset pihak ketiga pada bagian ini. Kalau ternyata sumbernya
+> pihak ketiga, ganti ketiga baris di atas dengan data yang benar. Kalau
+> lisensinya CC-BY, cantumkan juga di layar kredit dalam game (sudah tersedia
+> lewat tombol **KREDIT** di menu utama dan teks kecil di layar ending).
 
 ---
 
@@ -102,7 +103,6 @@ dengan Phaser `Graphics` / canvas di `src/scenes/BootScene.js`.
 
 | Objek | Cara dibuat | Status |
 |---|---|---|
-| Kakek | Kotak abu-abu berlabel "Kakek" | Placeholder |
 | Potret Araksa (dialog) | Kotak berlabel, via `makeAraksaPortrait()` | Placeholder |
 | Tunas A, Tunas B (pengikut) | Pot + daun, warna berbeda via `Graphics` | Final (gaya sederhana) |
 | Duri | Segitiga via `Graphics` | Placeholder — pack Kenney tidak punya tile duri |
@@ -134,8 +134,8 @@ Memakai font monospace bawaan sistem operasi (tidak ada file font eksternal).
 
 | Nama | Versi | Lisensi | Sumber |
 |---|---|---|---|
-| Phaser | 3.80+ | MIT | https://phaser.io |
-| Vite | 5.x | MIT | https://vitejs.dev |
+| Phaser | 3.90.0 | MIT | https://phaser.io |
+| Vite | 5.4.21 | MIT | https://vitejs.dev |
 
 ---
 

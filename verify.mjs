@@ -167,6 +167,68 @@ async function clearOverlays(p) {
     : no('Sprite Kakek', String(after.npcTex));
 
   // =========================================================================
+  // 2b. MENU: tombol MULAI harus hidup lagi setelah kembali ke menu
+  // =========================================================================
+  // Dulu `MenuScene.starting` tidak pernah di-reset di create(), sehingga
+  // setelah pemain kembali ke menu (mis. "MAIN LAGI" di ending) tombol MULAI,
+  // ENTER, dan SPASI mati total dan satu-satunya jalan keluar adalah refresh.
+  {
+    const restartToMenu = async () => {
+      await p.evaluate(() => {
+        const g = window.__game;
+        for (const k of ['Story', 'Level', 'Kakek', 'Choice', 'BridgeBuild', 'Ending'])
+          if (g.scene.isActive(k) || g.scene.isPaused(k)) g.scene.stop(k);
+        g.scene.start('Menu');
+      });
+      await p.waitForTimeout(800);
+    };
+
+    await restartToMenu();
+    const reset = await p.evaluate(() => {
+      const m = window.__game.scene.getScene('Menu');
+      return { starting: m.starting, credits: !!m.creditsBox };
+    });
+    reset.starting === false && reset.credits === false
+      ? ok('State menu di-reset saat create()', 'starting=false')
+      : no('State menu tidak di-reset', JSON.stringify(reset));
+
+    // Klik MULAI -> harus masuk Story.
+    await p.mouse.click(480, 320);
+    await p.waitForTimeout(1200);
+    const afterClick = await p.evaluate(() =>
+      window.__game.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key)
+    );
+    afterClick.includes('Story')
+      ? ok('MULAI berfungsi setelah balik ke menu', 'masuk Story')
+      : no('MULAI mati setelah balik ke menu', JSON.stringify(afterClick));
+
+    // KREDIT: SPASI harus menutup kredit, bukan memulai game.
+    await restartToMenu();
+    await p.mouse.click(480, 386);
+    await p.waitForTimeout(500);
+    const creditsOpen = await p.evaluate(() => !!window.__game.scene.getScene('Menu').creditsBox);
+    await p.keyboard.press('Space');
+    await p.waitForTimeout(800);
+    const afterSpace = await p.evaluate(() => ({
+      credits: !!window.__game.scene.getScene('Menu').creditsBox,
+      active: window.__game.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key),
+    }));
+    creditsOpen && afterSpace.credits === false && afterSpace.active.includes('Menu')
+      ? ok('SPASI menutup kredit tanpa memulai game', 'tetap di Menu')
+      : no('SPASI menembus layar kredit', JSON.stringify(afterSpace));
+
+    // Kembali ke level 1-1 supaya rangkaian uji berikutnya tetap di tempatnya.
+    await p.evaluate(() => {
+      const g = window.__game;
+      for (const k of ['Menu', 'Story', 'Kakek', 'Choice', 'BridgeBuild', 'Ending'])
+        if (g.scene.isActive(k) || g.scene.isPaused(k)) g.scene.stop(k);
+      g.scene.start('Level', { levelName: '1-1' });
+    });
+    await p.waitForTimeout(1200);
+    await clearOverlays(p);
+  }
+
+  // =========================================================================
   // 3. GAME FEEL
   // =========================================================================
   const snap = () =>

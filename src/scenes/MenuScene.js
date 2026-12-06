@@ -10,14 +10,25 @@ export default class MenuScene extends Phaser.Scene {
   }
 
   create() {
+    // PENTING: instance scene Phaser dipakai ulang, bukan dibuat baru.
+    // Tanpa reset di sini, `starting` masih true dari permainan sebelumnya
+    // sehingga tombol MULAI / ENTER / SPASI mati total setelah pemain kembali
+    // ke menu (mis. lewat "MAIN LAGI" di layar ending) — satu-satunya jalan
+    // keluar adalah refresh halaman.
+    this.starting = false;
+    this.creditsBox = null;
+
     this.cameras.main.setBackgroundColor(COLORS.skyTop);
 
-    // Latar: langit stage 1 diperbesar.
+    // Latar: langit stage 1, diskalakan SERAGAM (x dan y sama) lalu diulang
+    // horizontal. Versi lama memakai skala (8, 4.4) sehingga gambar 128x128
+    // melar 1.82x ke samping — awan terlihat gepeng memanjang.
     if (this.textures.exists('langit1')) {
-      const sky = this.add.image(0, 0, 'langit1').setOrigin(0, 0).setScale(ART_SCALE * 4, ART_SCALE * 2.2);
-      const w = sky.displayWidth;
-      for (let x = w; x < GAME_W + w; x += w) {
-        this.add.image(x, 0, 'langit1').setOrigin(0, 0).setScale(ART_SCALE * 4, ART_SCALE * 2.2);
+      const src = this.textures.get('langit1').getSourceImage();
+      const s = GAME_H / src.height; // 540/128 -> menutup tinggi layar penuh
+      const tw = src.width * s;
+      for (let x = 0; x < GAME_W + tw; x += tw) {
+        this.add.image(x, 0, 'langit1').setOrigin(0, 0).setScale(s);
       }
     }
 
@@ -58,28 +69,40 @@ export default class MenuScene extends Phaser.Scene {
     title.setY(170);
     this.tweens.add({ targets: title, alpha: 1, y: 150, duration: 700, ease: 'Quad.easeOut' });
 
-    this.add
+    // Subtitle: dulu hanya teks #eec39a di atas langit terang — kontrasnya
+    // 1.2:1, praktis tidak terbaca. Sekarang diberi pita gelap tipis + garis
+    // emas supaya terbaca tanpa menyaingi judul.
+    const sub = this.add
       .text(GAME_W / 2, 216, STORY.subtitle, {
         fontFamily: 'monospace',
         fontSize: '22px',
-        color: '#eec39a',
+        color: '#fff0d6',
         letterSpacing: 4,
       })
       .setOrigin(0.5)
-      .setAlpha(0.9);
+      .setDepth(6);
+    this.add
+      .rectangle(GAME_W / 2, 216, sub.width + 40, sub.height + 14, 0x3b2415, 0.55)
+      .setOrigin(0.5)
+      .setDepth(5)
+      .setStrokeStyle(1, 0xf2c14e, 0.35);
 
     // --- Tombol ---
     this.makeButton(GAME_W / 2, 320, 'MULAI', () => this.startGame());
     this.makeButton(GAME_W / 2, 386, 'KREDIT', () => this.showCredits());
 
+    // Petunjuk kontrol: dulu 12px alpha 0.6 dan tidak menyebut tombol R
+    // (ulang level) yang sebenarnya aktif di dalam game.
     this.add
-      .text(GAME_W / 2, GAME_H - 28, 'Panah / A D  •  Spasi  •  F = layar penuh', {
+      .text(GAME_W / 2, GAME_H - 28, 'A D / Panah = jalan  •  Spasi = lompat  •  R = ulang  •  F = layar penuh', {
         fontFamily: 'monospace',
         fontSize: '12px',
-        color: '#eec39a',
+        color: '#ffeedd',
+        backgroundColor: '#2b1a0899',
+        padding: { x: 10, y: 4 },
       })
       .setOrigin(0.5)
-      .setAlpha(0.6);
+      .setDepth(6);
 
     // Tunas kecil menghias judul.
     if (this.textures.exists('tex_tunasA')) {
@@ -174,7 +197,7 @@ export default class MenuScene extends Phaser.Scene {
           'Tidak ada aset hasil generative AI.',
           'Detail lengkap: CREDITS.md',
           '',
-          '[ klik untuk menutup ]',
+          '[ klik atau tekan tombol apa saja untuk menutup ]',
         ].join('\n'),
         {
           fontFamily: 'monospace',
@@ -190,18 +213,26 @@ export default class MenuScene extends Phaser.Scene {
     this.tweens.add({ targets: box, alpha: 1, duration: 200 });
     this.creditsBox = box;
 
+    // Tutup kredit. Listener keyboard dilepas manual supaya tidak menumpuk
+    // tiap kali layar kredit dibuka.
     const close = () => {
+      this.input.keyboard.off('keydown', onKey);
       if (!this.creditsBox) return;
       this.creditsBox.destroy();
       this.creditsBox = null;
     };
+    const onKey = () => close();
     bg.setInteractive({ useHandCursor: true });
     bg.on('pointerdown', close);
-    this.input.keyboard.once('keydown', close);
+    this.input.keyboard.on('keydown', onKey);
   }
 
   startGame() {
     if (this.starting) return;
+    // Selama layar KREDIT terbuka, tombol MULAI / ENTER / SPASI tidak boleh
+    // menembus: dulu menekan Spasi untuk menutup kredit justru langsung
+    // melempar pemain ke adegan cerita.
+    if (this.creditsBox) return;
     this.starting = true;
     audio.unlock();
     GameState.reset();
