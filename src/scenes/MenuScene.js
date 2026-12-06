@@ -120,7 +120,13 @@ export default class MenuScene extends Phaser.Scene {
 
     c.add([bg, t]);
     c.setSize(w, h);
-    c.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains);
+
+    // PENTING: Phaser menormalkan titik pointer dengan displayOrigin container
+    // (w/2, h/2) SEBELUM menguji hitArea. Jadi rect-nya harus mulai dari (0,0),
+    // bukan (-w/2, -h/2). Kalau pakai (-w/2, -h/2), area klik ikut bergeser
+    // separuh tombol ke kiri-atas sehingga hover baru terasa saat kursor sudah
+    // masuk ke separuh kiri tombol (terlihat seperti delay).
+    c.setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
 
     c.on('pointerover', () => {
       bg.setFillStyle(COLORS.uiAccent, 0.22);

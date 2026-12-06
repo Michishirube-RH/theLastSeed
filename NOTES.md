@@ -414,6 +414,7 @@ Beberapa bug hanya kelihatan dari tangkapan layar atau dari bot, bukan dari kode
 | `Cannot set properties of undefined (setting 'width')` | Field Player bernama `input` menimpa komponen input Phaser | Diganti `this.controls` |
 | Listener `player-died` menumpuk | `scene.restart()` tidak menghapus listener | `events.off('player-died')` sebelum mendaftar ulang |
 | Animasi Araksa error | 10 tekstur frame terpisah tidak bisa dianimasikan | Digabung jadi satu spritesheet `araksa` saat boot |
+| Hover tombol menu terasa "delay" (baru nyala saat kursor sudah masuk separuh tombol) | Hit area container diberi rect `(-w/2, -h/2, w, h)`, padahal Phaser sudah menambahkan `displayOrigin` (`w/2, h/2`) sebelum menguji — area klik jadi bergeser 120 px ke kiri & 23 px ke atas | Rect hit area dimulai dari `(0, 0, w, h)` di `MenuScene.makeButton` dan `ChoiceScene.makeCard` |
 
 ---
 

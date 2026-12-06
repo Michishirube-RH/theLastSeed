@@ -136,7 +136,10 @@ export default class ChoiceScene extends Phaser.Scene {
 
     c.add(items);
     c.setSize(w, h);
-    c.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains);
+
+    // Rect hitArea mulai dari (0,0) karena Phaser sudah menambahkan
+    // displayOrigin (w/2, h/2) ke titik pointer. Lihat catatan di MenuScene.
+    c.setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
 
     c.on('pointerover', () => {
       bg.setStrokeStyle(3, COLORS.uiAccent, 1);
