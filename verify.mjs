@@ -669,6 +669,74 @@ for (const kind of ['A', 'B']) {
 
     if (info.keys.includes('Ending')) {
       visited.push('ENDING');
+
+      // -----------------------------------------------------------------
+      // Ending: pastikan karakter utama TIDAK tertutup pohon.
+      //
+      // Pohon ending tumbuh setelah Araksa dibuat, jadi tanpa depth eksplisit
+      // pohon menggambar di atasnya dan MC hilang di dalam tajuk (bug nyata
+      // yang pernah lolos karena uji lama hanya memeriksa "Ending tercapai").
+      // -----------------------------------------------------------------
+      await p.waitForTimeout(11000); // tunggu pohon tumbuh + teks penutup
+      const end = await p.evaluate(() => {
+        const s = window.__game.scene.getScene('Ending');
+        if (!s || !s.children) return null;
+        let araska = null;
+        let tree = null;
+        const canopy = [];
+        for (const o of s.children.list) {
+          if (o.texture && o.texture.key === 'araksa' && o.displayWidth > 0) {
+            araska = { x: o.x, depth: o.depth, w: o.displayWidth, h: o.displayHeight };
+          }
+          if (o.texture && o.texture.key === 'pohonBesar3_healed_c' && o.displayWidth > 100) {
+            tree = { x: o.x, depth: o.depth, w: o.displayWidth };
+          }
+          if (o.type === 'Arc' && o.radius >= 40 && o.y < 470) {
+            // Tajuk dikenali dari BENTUK (lingkaran besar di atas tanah), bukan
+            // dari depth-nya — depth justru nilai yang sedang diuji, jadi
+            // memfilternya dengan depth membuat uji ini lolos palsu.
+            canopy.push({ x: o.x, y: o.y, r: o.radius });
+          }
+        }
+        return { araska, tree, canopy };
+      });
+
+      if (!end || !end.araska) {
+        no(`Ending: Araksa hilang`, JSON.stringify(end));
+      } else {
+        const a = end.araska;
+        const aL = a.x - a.w / 2;
+        const aR = a.x + a.w / 2;
+
+        // 1) Depth: karakter harus DI DEPAN pohon.
+        const depthOk = !end.tree || a.depth > end.tree.depth;
+        depthOk
+          ? ok('Ending: MC di depan pohon', `depth ${a.depth} > ${end.tree ? end.tree.depth : '-'}`)
+          : no('Ending: MC di depan pohon', `depth ${a.depth} <= ${end.tree.depth}`);
+
+        // 2) Geometri: tidak ada tajuk yang menutupi badan karakter.
+        const covering = end.canopy.filter(
+          (c) => aR > c.x - c.r && aL < c.x + c.r && c.r > 20
+        );
+        covering.length === 0
+          ? ok('Ending: MC tidak tertutup tajuk', `${covering.length} tajuk menimpa`)
+          : no('Ending: MC tidak tertutup tajuk', `${covering.length} tajuk menimpa (x=${a.x})`);
+
+        // 3) Teks penutup harus di atas tajuk, bukan tertimpa.
+        const txt = await p.evaluate(() => {
+          const s = window.__game.scene.getScene('Ending');
+          const t = s.children.list.find((o) => o.type === 'Text' && o.text.includes('Terima kasih'));
+          return t ? { top: t.y - t.height / 2, bottom: t.y + t.height / 2 } : null;
+        });
+        const canopyTop = end.canopy.length
+          ? Math.min(...end.canopy.map((c) => c.y - c.r))
+          : 9999;
+        if (txt) {
+          txt.bottom <= canopyTop + 2
+            ? ok('Ending: teks di atas tajuk', `${Math.round(txt.bottom)} <= ${Math.round(canopyTop)}`)
+            : no('Ending: teks di atas tajuk', `${Math.round(txt.bottom)} > ${Math.round(canopyTop)}`);
+        }
+      }
       break;
     }
 

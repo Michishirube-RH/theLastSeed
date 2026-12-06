@@ -709,6 +709,7 @@ Beberapa bug hanya kelihatan dari tangkapan layar atau dari bot, bukan dari kode
 | Botplay: **165 kematian di 7 sesi** | Papan rendah jadi langit-langit: ruang kepala 45–75 px, monster setinggi 42 px tidak bisa dilompati | Papan baru minimal 3 baris di atas permukaan pijak (91 px) dan tidak boleh di atas kolom duri |
 | Bot 1-2 gagal (8 kematian di kolom 23) | Papan baru di atas **jurang**: perencana lompat bot memilihnya sebagai target lalu melompat ke arah yang salah | Papan baru di atas kolom jurang dibatasi baris ≤ 10, jadi di luar jangkauan rencana lompat bot |
 | Papan baru menyatu jadi satu platform panjang | Dua papan ditempatkan berdempetan di baris yang sama | Wajib celah ≥ 1 kolom dari papan lain di baris yang sama |
+| **Pohon ending menutupi karakter utama** (MC hilang di dalam tajuk) | Pohon tumbuh **setelah** Araksa dibuat, dan semua objek di `EndingScene` memakai depth default `0` — jadi Phaser menggambar pohon di atas MC. Araksa juga berjalan ke `cx−26` untuk menanam, tepat di dalam batang (lebar 123 px) dan tajuk (222 px). Teks penutup ikut tertimpa 41 px | `araksa`/`tunas` diberi `DEPTH.player`; pohon, tajuk, dan pohon latar diberi `DEPTH.player−3/−5`. Araksa melangkah ke `cx−140` setelah menanam (`stepAside`). Teks penutup dipindah ke y=168, di atas tajuk |
 
 ---
 
@@ -749,6 +750,7 @@ dari folder mana pun.
 - [x] Sistem pengorbanan berfungsi dan permanen
 - [x] Pilihan A dan B sama-sama bisa menamatkan stage 3
 - [x] Ending berjalan (biji -> pohon -> dunia hijau -> kredit -> Main Lagi)
+- [x] Karakter utama tetap terlihat saat pohon ending tumbuh (dijaga `verify.mjs`)
 - [x] Tidak ada aset generative AI
 - [x] Build statis berjalan dibuka lewat `file://`
 - [x] Tidak ada error di console saat bermain normal

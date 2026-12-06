@@ -61,7 +61,10 @@ export default class EndingScene extends Phaser.Scene {
         .image(x, GROUND_Y, deadKey)
         .setOrigin(0.5, 1)
         .setAlpha(0.8)
-        .setScale(1 - i * 0.06);
+        .setScale(1 - i * 0.06)
+        // Pohon latar harus di belakang karakter, bukan hanya "kebetulan dibuat
+        // lebih dulu". Tanpa depth eksplisit urutannya rapuh.
+        .setDepth(DEPTH.player - 5);
       this.deadTrees.push(t);
     });
 
@@ -71,15 +74,19 @@ export default class EndingScene extends Phaser.Scene {
     const texKey = `tex_tunas${kind}`;
 
     // Araksa: pakai spritesheet kalau ada, kalau tidak kotak.
+    // Depth dinaikkan ke DEPTH.player supaya pohon yang tumbuh belakangan
+    // TIDAK PERNAH menutupi karakter utama (lihat growTree/stepAside).
     const araksaOk = this.textures.exists('araksa');
     this.araksa = araksaOk
       ? this.add.sprite(cx - 78, GROUND_Y, 'araksa', 0).setOrigin(0.5, 1).setScale(1.7)
       : this.add.rectangle(cx - 78, GROUND_Y - 35, 30, 50, COLORS.araksaCloth);
+    this.araksa.setDepth(DEPTH.player);
 
     // ---- Tunas terakhir berdiri di tengah ----
     this.tunas = this.textures.exists(texKey)
       ? this.add.image(cx, GROUND_Y, texKey).setOrigin(0.5, 1).setScale(2.2)
       : this.add.rectangle(cx, GROUND_Y - 40, 40, 60, kind === 'A' ? COLORS.tunasA : COLORS.tunasB);
+    this.tunas.setDepth(DEPTH.player);
 
     this.tweens.add({
       targets: this.tunas,
@@ -210,8 +217,19 @@ export default class EndingScene extends Phaser.Scene {
     // 3) Pohon besar tumbuh dari titik tanam.
     const treeKey = this.textures.exists('c_pohonBesar3') ? 'c_pohonBesar3' : null;
 
+    // Araksa melangkah menyingkir dulu supaya tidak berdiri di dalam batang.
+    this.stepAside();
+
     if (treeKey) {
-      const tree = this.add.image(cx, GROUND_Y, treeKey).setOrigin(0.5, 1).setScale(0.05);
+      const tree = this.add
+        .image(cx, GROUND_Y, treeKey)
+        .setOrigin(0.5, 1)
+        .setScale(0.05)
+        // Pohon tumbuh SETELAH Araksa dibuat. Tanpa depth eksplisit, Phaser
+        // menggambar berdasarkan urutan pembuatan, jadi pohon menutupi
+        // karakter utama. Ditaruh di bawah DEPTH.player supaya Araksa selalu
+        // terlihat, tapi tetap di atas tanah (depth 0).
+        .setDepth(DEPTH.player - 3);
 
       this.tweens.add({
         targets: tree,
@@ -224,8 +242,14 @@ export default class EndingScene extends Phaser.Scene {
       });
     } else {
       // Fallback tanpa aset: pohon dari bentuk sederhana.
-      const trunk = this.add.rectangle(cx, GROUND_Y, 20, 10, 0x6b4a2f).setOrigin(0.5, 1);
-      const crown = this.add.circle(cx, GROUND_Y - 60, 30, COLORS.healedLeaf);
+      // Depth sama seperti cabang beraset, supaya Araksa tetap terlihat.
+      const trunk = this.add
+        .rectangle(cx, GROUND_Y, 20, 10, 0x6b4a2f)
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH.player - 3);
+      const crown = this.add
+        .circle(cx, GROUND_Y - 60, 30, COLORS.healedLeaf)
+        .setDepth(DEPTH.player - 3);
       crown.setScale(0);
       this.tweens.add({
         targets: trunk,
@@ -242,6 +266,32 @@ export default class EndingScene extends Phaser.Scene {
         onComplete: () => this.healWorld(null),
       });
     }
+  }
+
+  /**
+   * Araksa melangkah menyingkir dari titik tanam.
+   *
+   * Tanpa ini, Araksa (yang berjalan ke cx-26 untuk menanam) berdiri tepat di
+   * dalam batang pohon yang tumbuh di cx. Lebar batang pada skala 1,9 adalah
+   * 123 px, jadi separuhnya 62 px — Araksa di cx-26 masih masuk ke dalamnya.
+   * Tajuknya bahkan selebar 222 px (cx-110 .. cx+112).
+   *
+   * Araksa dipindah ke cx-140: sisi kanannya (cx-140+27 = cx-113) masih di
+   * luar tepi kiri tajuk (cx-110), jadi seluruh badan karakter terlihat.
+   */
+  stepAside() {
+    if (!this.araksa) return;
+    this.tweens.add({
+      targets: this.araksa,
+      x: GAME_W / 2 - 140,
+      duration: 700,
+      ease: 'Sine.easeInOut',
+      onComplete: () => {
+        if (this.anims.exists('araksa_idle') && this.araksa.anims) {
+          this.araksa.play('araksa_idle');
+        }
+      },
+    });
   }
 
   /** 4) Dunia berubah hijau + partikel daun. */
@@ -306,7 +356,9 @@ export default class EndingScene extends Phaser.Scene {
     blobs.forEach((b, i) => {
       const c = this.add
         .circle(cx + b.x, cy + b.y, b.r, shades[i % shades.length])
-        .setDepth(DEPTH.particle - 1)
+        // Sama seperti pohon: di bawah pemain, supaya Araksa tidak tertelan
+        // tajuk saat berdiri di dekat pohon.
+        .setDepth(DEPTH.player - 3)
         .setScale(0);
       this.tweens.add({
         targets: c,
@@ -344,8 +396,12 @@ export default class EndingScene extends Phaser.Scene {
 
     const lines = [...extra, '', STORY.closing];
 
+    // Ditempatkan di ATAS pohon, bukan di tengah layar: tajuk pohon menempati
+    // y 259-439, sementara teks di GAME_H/2-30 membentang y 180-300 sehingga
+    // baris terakhirnya tertimpa daun. y = 168 menaruh seluruh teks di atas
+    // tajuk, dengan jarak aman ~10 px.
     const txt = this.add
-      .text(GAME_W / 2, GAME_H / 2 - 30, lines.join('\n'), {
+      .text(GAME_W / 2, 168, lines.join('\n'), {
         fontFamily: 'monospace',
         fontSize: '20px',
         color: '#ffffff',
