@@ -85,7 +85,7 @@ Zip siap kumpul: `TUNAS.zip` (berisi `index.html`, `NOTES.md`, `CREDITS.md`).
 | Perintah | Yang diperiksa | Butuh dev server? |
 |---|---|---|
 | `node validate-levels.mjs` | Semua level bisa diselesaikan, tidak ada duri di titik spawn, dan **semua papan bisa dipijak** (BFS sadar head-bonk) | Tidak |
-| `node verify.mjs` | 66 cek: boot, tileset, sprite, 10 level, fisika, UI, menu, kanvas jembatan, ending (MC tidak tertutup pohon), audio (9 slot, loop BGM, tombol M), dialog tanpa potret | **Ya** (port 5175) |
+| `node verify.mjs` | 68 cek: boot, tileset, sprite, 10 level, gerbang tujuan (7 lapisan + label, berkas cahaya tidak menutupi HUD), fisika, UI, menu, kanvas jembatan, ending (MC tidak tertutup pohon), audio (9 slot, loop BGM, tombol M), dialog tanpa potret | **Ya** (port 5175) |
 | `node botplay.mjs` | Bot keyboard memainkan 15 sesi (semua level & tunas) | **Ya** (port 5175) |
 
 Contoh menjalankan satu level saja (PowerShell):

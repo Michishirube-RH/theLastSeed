@@ -2,10 +2,10 @@
 // verify.mjs — verifikasi menyeluruh, satu skrip, tanpa langkah rapuh.
 //
 // Yang diuji:
-//   1. Boot: tileset, sprite Araksa, potret, Nita, animasi
-//   2. Cutscene Nita: dialog -> biji -> dua tunas tumbuh -> kembali ke level
+//   1. Boot: tileset, sprite Araksa, Nita, animasi, potret sudah dihapus
+//   2. Cutscene Nita: dialog tanpa potret -> biji -> dua tunas -> kembali
 //   3. Game feel: gerak, animasi, lompat penuh, variable jump, coyote
-//   4. 10 level terbangun (tile, duri, runtuh, gerak, tunas pengikut)
+//   4. 10 level terbangun (tile, duri, runtuh, gerak, tunas, gerbang tujuan)
 //   5. Tidak ada kematian otomatis saat diam di semua level
 //   5b. Monster Mushroom: injak = mati, samping = pemain mati, di 9 layar
 //   6. Pengorbanan: pilih A -> A terbang -> jembatan -> B tersisa -> bisa menyeberang
@@ -341,6 +341,20 @@ async function clearOverlays(p) {
         movers: s.movers ? s.movers.length : -1,
         companions: s.companions ? s.companions.length : -1,
         playerY: s.player ? Math.round(s.player.y) : -1,
+        // Gerbang tujuan: semua lapisan visual harus ada, dan berkas cahaya
+        // tidak boleh menutupi judul level di HUD (y < 46).
+        goal: s.goalVisual
+          ? {
+              lapisan: Object.entries(s.goalVisual)
+                .filter(([, v]) => v)
+                .map(([k]) => k)
+                .length,
+              beamTop: s.goalVisual.beam
+                ? Math.round(s.goalVisual.beam.y - s.goalVisual.beam.displayHeight)
+                : -1,
+              label: s.goalVisual.label ? s.goalVisual.label.text : null,
+            }
+          : null,
       });
     }
     return out;
@@ -354,6 +368,19 @@ async function clearOverlays(p) {
         )
       : no(`Level ${b.name}`, JSON.stringify(b));
   }
+
+  // Gerbang tujuan harus tampil berlapis dan labelnya benar di SEMUA level.
+  // Dulu gerbangnya cuma kotak 2px ber-alpha 0.14 sehingga nyaris tak terlihat.
+  const badGoal = built.filter((b) => !b.goal || b.goal.lapisan < 6 || b.goal.label !== 'TUJUAN');
+  badGoal.length === 0
+    ? ok('Gerbang tujuan tampil di 10 level', `>= 6 lapisan + label TUJUAN`)
+    : no('Gerbang tidak lengkap', badGoal.map((b) => `${b.name}:${JSON.stringify(b.goal)}`).join(', '));
+
+  // Berkas cahaya tidak boleh menjulang sampai menutupi judul level di HUD.
+  const beamTooHigh = built.filter((b) => b.goal && b.goal.beamTop < 46);
+  beamTooHigh.length === 0
+    ? ok('Berkas cahaya tidak menutupi HUD', 'semua berhenti di bawah y=46')
+    : no('Berkas menutupi judul level', beamTooHigh.map((b) => `${b.name}:${b.goal.beamTop}`).join(', '));
 
   // Diam 1,8 detik di tiap level: tidak boleh ada kematian.
   const idle = await p.evaluate(async () => {

@@ -498,6 +498,53 @@ export default class BootScene extends Phaser.Scene {
     dust.fillRect(0, 0, 3, 3);
     dust.generateTexture('tex_dust', 3, 3);
     dust.destroy();
+
+    // Pendar bulat untuk gerbang tujuan. `tex_dust` berbentuk kotak 3x3 dan
+    // kalau diperbesar terlihat seperti piksel kasar; titik ini memakai
+    // gradient radial supaya tepinya jatuh halus dan terbaca sebagai cahaya.
+    const s = 16;
+    const canvas = document.createElement('canvas');
+    canvas.width = s;
+    canvas.height = s;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.35, 'rgba(255,243,196,0.85)');
+    grad.addColorStop(1, 'rgba(255,243,196,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, s, s);
+    if (this.textures.exists('tex_mote')) this.textures.remove('tex_mote');
+    this.textures.addCanvas('tex_mote', canvas);
+
+    // Berkas cahaya gerbang tujuan: trapesium yang memudar ke atas.
+    //
+    // Dulu digambar sebagai tumpukan pita di LevelScene, tapi tepi tiap pita
+    // terlihat sebagai garis-garis horizontal. Di sini gradasinya di-bake ke
+    // canvas sekali, jadi hasilnya mulus dan bisa dipakai ulang di semua level
+    // (tinggal di-scale sesuai lebar gerbangnya).
+    const bw = 128;
+    const bh = 540;
+    const beamCanvas = document.createElement('canvas');
+    beamCanvas.width = bw;
+    beamCanvas.height = bh;
+    const bctx = beamCanvas.getContext('2d');
+    const bg = bctx.createLinearGradient(0, 0, 0, bh);
+    bg.addColorStop(0, 'rgba(255,243,196,0)'); // atas layar: habis
+    bg.addColorStop(0.4, 'rgba(255,243,196,0.07)');
+    bg.addColorStop(0.75, 'rgba(255,243,196,0.22)');
+    bg.addColorStop(1, 'rgba(255,243,196,0.55)'); // pangkal gerbang: paling terang
+    bctx.fillStyle = bg;
+    // Trapesium: pangkal selebar kanvas, ujung atas menyempit ke 44%.
+    const topHalf = bw * 0.22;
+    bctx.beginPath();
+    bctx.moveTo(0, bh);
+    bctx.lineTo(bw, bh);
+    bctx.lineTo(bw / 2 + topHalf, 0);
+    bctx.lineTo(bw / 2 - topHalf, 0);
+    bctx.closePath();
+    bctx.fill();
+    if (this.textures.exists('tex_goal_beam')) this.textures.remove('tex_goal_beam');
+    this.textures.addCanvas('tex_goal_beam', beamCanvas);
   }
 
   /**

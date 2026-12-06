@@ -603,31 +603,162 @@ export default class LevelScene extends Phaser.Scene {
     for (const c of this.companions) c.follow(this.player, 0);
   }
 
-  /** Area tujuan (pintu keluar layar). */
+  /**
+   * Area tujuan — gerbang cahaya.
+   *
+   * Versi lama hanya kotak 2px dengan isi alpha 0.14, jadi di antara papan
+   * kayu dan pohon gerbangnya nyaris tidak terlihat (laporan pemain: "kurang
+   * jelas di mata"). Sekarang gerbangnya disusun berlapis, dari yang paling
+   * jauh terlihat sampai yang paling dekat:
+   *
+   *   1. Berkas cahaya menjulang ke atas  -> terlihat dari seberang layar
+   *   2. Halo emas berdenyut              -> menarik perhatian di antara dekor
+   *   3. Isi gerbang yang bersinar        -> terbaca sebagai "pintu"
+   *   4. Bingkai lengkung (arch)          -> memberi bentuk gerbang, bukan noda
+   *   5. Pendar di lantai                 -> menyambung gerbang ke tanah
+   *   6. Titik cahaya yang naik           -> gerbang terasa hidup
+   *   7. Label "TUJUAN"                   -> tidak perlu ditebak
+   *
+   * Semua digambar prosedural (tanpa aset baru) dan ukurannya mengikuti
+   * `goal` tiap level, jadi gerbang 2x3 dan 2x2 sama-sama pas.
+   */
   buildGoal(L) {
     const g = L.goal;
     const gx = colToX(g.c);
     const gy = rowToY(g.r);
     const gw = g.w * TILE;
     const gh = g.h * TILE;
+    const cx = gx + gw / 2;
+    const baseY = gy + gh;
 
-    // Visual: gerbang cahaya sederhana.
-    const glow = this.add
-      .rectangle(gx + gw / 2, gy + gh / 2, gw, gh, COLORS.uiAccent, 0.14)
-      .setDepth(DEPTH.decorBack);
+    const LIGHT = 0xfff3c4; // putih keemasan: inti cahaya
+    const GOLD = COLORS.uiAccent; // emas UI, dipakai konsisten di seluruh game
+    const DARK = 0x4a2f14; // garis luar supaya bingkai tetap terbaca
+
+    // --- 1. Berkas cahaya ke atas (trapesium yang memudar) ---
+    //
+    // Gradasinya sudah di-bake ke tekstur `tex_goal_beam` di BootScene, jadi
+    // di sini cukup satu gambar: tanpa garis pita, dan alpha-nya benar-benar
+    // habis sebelum menyentuh judul level di kanan atas.
+    let beam = null;
+    if (this.textures.exists('tex_goal_beam')) {
+      const beamW = gw * 1.7;
+      // Berkas berhenti di bawah judul level (y≈22) supaya HUD tetap terbaca.
+      const beamH = Math.max(80, baseY - 46);
+      beam = this.add
+        .image(cx, baseY, 'tex_goal_beam')
+        .setOrigin(0.5, 1)
+        .setDisplaySize(beamW, beamH)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(DEPTH.decorBack);
+      this.tweens.add({
+        targets: beam,
+        alpha: { from: 0.55, to: 0.8 },
+        duration: 1900,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+
+    // --- 2. Halo berdenyut di belakang gerbang ---
+    const halo = this.add
+      .rectangle(cx, gy + gh / 2, gw * 2.1, gh * 1.25, GOLD, 0.16)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(DEPTH.decorBack + 1);
     this.tweens.add({
-      targets: glow,
-      alpha: { from: 0.08, to: 0.26 },
+      targets: halo,
+      alpha: { from: 0.1, to: 0.3 },
+      scaleX: { from: 0.92, to: 1.06 },
+      scaleY: { from: 0.94, to: 1.04 },
+      duration: 1500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    // --- 3. Isi gerbang: cahaya terang yang berdenyut ---
+    const core = this.add
+      .rectangle(cx, gy + gh / 2, gw - 8, gh - 8, LIGHT, 0.18)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(DEPTH.decorBack + 2);
+    this.tweens.add({
+      targets: core,
+      alpha: { from: 0.12, to: 0.3 },
+      duration: 1100,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    // --- 4. Bingkai lengkung: sudut atas dibulatkan selebar gerbang ---
+    const r = gw / 2;
+    const radius = { tl: r, tr: r, bl: 5, br: 5 };
+    const radiusIn = { tl: Math.max(2, r - 3), tr: Math.max(2, r - 3), bl: 4, br: 4 };
+    // Bingkai sengaja DI DEPAN pemain: Araksa terlihat masuk ke dalam lengkung
+    // gerbang, bukan menutupi gerbangnya.
+    const frame = this.add.graphics().setDepth(DEPTH.player + 1);
+    frame.lineStyle(6, DARK, 0.7);
+    frame.strokeRoundedRect(gx + 1, gy + 1, gw - 2, gh - 2, radius);
+    frame.lineStyle(3, GOLD, 0.95);
+    frame.strokeRoundedRect(gx + 1, gy + 1, gw - 2, gh - 2, radius);
+    frame.lineStyle(1, LIGHT, 0.9);
+    frame.strokeRoundedRect(gx + 3, gy + 3, gw - 6, gh - 6, radiusIn);
+
+    // --- 5. Pendar di lantai gerbang ---
+    const floor = this.add
+      .ellipse(cx, baseY - 2, gw * 1.5, 16, GOLD, 0.35)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(DEPTH.decorBack + 2);
+    this.tweens.add({
+      targets: floor,
+      scaleX: { from: 0.9, to: 1.08 },
+      alpha: { from: 0.22, to: 0.42 },
+      duration: 1500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    // --- 6. Titik cahaya naik dari dalam gerbang ---
+    let motes = null;
+    if (this.textures.exists('tex_mote')) {
+      motes = this.add.particles(cx, baseY - 6, 'tex_mote', {
+        x: { min: -gw / 2 + 8, max: gw / 2 - 8 },
+        lifespan: { min: 900, max: 1900 },
+        speedY: { min: -72, max: -28 },
+        speedX: { min: -12, max: 12 },
+        scale: { start: 0.55, end: 0 },
+        alpha: { start: 0.9, end: 0 },
+        frequency: 130,
+        quantity: 1,
+        tint: [LIGHT, GOLD, 0xffe9a8],
+        blendMode: 'ADD',
+      });
+      motes.setDepth(DEPTH.particle);
+    }
+
+    // --- 7. Label "TUJUAN" (naik-turun halus, seperti rambu) ---
+    const label = this.add
+      .text(cx, gy - 12, 'TUJUAN', {
+        fontFamily: 'monospace',
+        fontSize: '10px',
+        color: '#ffe9a8',
+        backgroundColor: '#1b120899',
+        padding: { x: 5, y: 2 },
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.ui - 1);
+    this.tweens.add({
+      targets: label,
+      y: gy - 17,
       duration: 1200,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
 
-    this.add
-      .rectangle(gx + gw / 2, gy + gh / 2, gw, gh)
-      .setStrokeStyle(2, COLORS.uiAccent, 0.5)
-      .setDepth(DEPTH.decorBack);
+    this.goalVisual = { beam, halo, core, frame, floor, motes, label };
 
     // ZONA TRIGGER sengaja LEBIH TINGGI dari gerbangnya, sampai ke atas layar.
     // Kalau hanya setinggi gerbang (3 tile = 90px), pemain bisa melompat

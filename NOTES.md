@@ -225,6 +225,42 @@ mentahnya tidak di-commit (lihat `CREDITS.md`).
 
 ---
 
+### 11. Gerbang tujuan dibuat berlapis supaya jelas terlihat
+
+Gerbang versi pertama cuma kotak isi ber-alpha 0.14 dengan garis tepi 2 px.
+Di antara papan kayu dan pohon mati, pemain tidak bisa menemukannya —
+laporan yang masuk: "perbagus gerbangnya, seperti cahaya atau apapun, sehingga
+jelas di mata". Gerbang sekarang disusun tujuh lapis, dari yang paling jauh
+terbaca sampai yang paling dekat:
+
+| Lapis | Bentuk | Fungsi |
+|---|---|---|
+| 1. Berkas cahaya | Trapesium yang memudar ke atas (`tex_goal_beam`) | Terlihat dari seberang layar |
+| 2. Halo | Kotak emas berdenyut di belakang gerbang | Menarik perhatian di antara dekor |
+| 3. Isi gerbang | Kotak cahaya berdenyut | Terbaca sebagai "pintu", bukan noda |
+| 4. Bingkai lengkung | `strokeRoundedRect` sudut atas dibulatkan selebar gerbang | Memberi bentuk gapura |
+| 5. Pendar lantai | Elips emas di kaki gerbang | Menyambung gerbang ke tanah |
+| 6. Titik cahaya | Partikel `tex_mote` naik dari dalam gerbang | Gerbang terasa hidup |
+| 7. Label | Teks "TUJUAN" naik-turun di atas gerbang | Tidak perlu ditebak |
+
+Semua digambar prosedural, tanpa aset baru, dan ukurannya mengikuti `goal`
+tiap level — gerbang 2×3 dan 2×2 sama-sama pas. Bingkai sengaja berada di
+`DEPTH.player + 1` supaya Araksa terlihat **masuk ke dalam** lengkung gerbang,
+bukan menutupi gerbangnya.
+
+**Dua kesalahan yang ditemukan saat mengerjakannya:**
+
+| Masalah | Penyebab | Perbaikan |
+|---|---|---|
+| Berkas cahaya bergaris-garis horizontal | Digambar sebagai 22 pita `fillRect` bertumpuk; tepi tiap pita terlihat | Gradasi di-*bake* sekali ke canvas (`tex_goal_beam`), lalu dipakai sebagai satu gambar |
+| Berkas menutupi judul level di kanan atas | Berkas menjulang sampai `y = 0`, sedangkan judul HUD ada di `y ≈ 22` dan warnanya juga krem terang | Berkas berhenti di `baseY - 46`; `verify.mjs` memeriksa `beamTop >= 46` di semua level |
+
+Titik cahaya memakai tekstur `tex_mote` (gradient radial 16×16), bukan
+`tex_dust` yang kotak 3×3 — kalau diperbesar, kotak itu terlihat seperti
+piksel kasar.
+
+---
+
 ## Cara Mengganti Placeholder dengan Aset Asli
 
 Desain sengaja dibuat agar penggantian aset **hanya menyentuh satu file**.
@@ -778,10 +814,10 @@ dari folder mana pun.
 - [x] Build statis berjalan dibuka lewat `file://`
 - [x] Tidak ada error di console saat bermain normal
 - [x] Ukuran build di bawah batas 20 MB
-- [ ] **Isi `[TODO]` di `CREDITS.md`** (nama pembuat + URL + lisensi aset karakter & latar)
-- [ ] Test di Chrome dan Firefox (sudah diuji di Chromium)
-- [ ] Test di layar kecil (mis. 1366×768)
-- [ ] Kemas `dist/` + `CREDITS.md` + `NOTES.md` ke `.zip`
+- [ ] **Isi `[TODO]` di `CREDITS.md`** (nama pembuat + URL + lisensi aset karakter & latar, dan 6 file SFX)
+- [x] Test di Chrome dan Firefox (keduanya lolos lewat `file://`)
+- [x] Test di layar kecil (1366×768 sudah diuji)
+- [x] Kemas `dist/index.html` + `CREDITS.md` ke `TUNAS.zip`
 
 ---
 
@@ -793,7 +829,7 @@ Semua pengujian dijalankan dengan Playwright (Chromium) terhadap build nyata.
 |---|---|
 | Validator level (`validate-levels.mjs`) | 10/10 lolos untuk tunas yang berlaku di stage-nya; 2-2 sengaja "JATUH (sesuai desain)" |
 | Keamanan spawn | 0 duri menempel di titik spawn |
-| Suite gabungan (`verify.mjs`) | **48 PASS / 0 FAIL / 0 ERR** |
+| Suite gabungan (`verify.mjs`) | **68 PASS / 0 FAIL / 0 ERR** |
 | Bot keyboard (`botplay.mjs`, fisika asli) | **15/15** level×tunas lolos, 0 error |
 | Playthrough penuh korbankan A | 1-1 → … → ENDING, tanpa error |
 | Playthrough penuh korbankan B | 1-1 → … → ENDING, tanpa error |

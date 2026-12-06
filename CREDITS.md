@@ -146,6 +146,8 @@ dengan Phaser `Graphics` / canvas di `src/scenes/BootScene.js`.
 | Duri | Segitiga via `Graphics` | Placeholder — pack Kenney tidak punya tile duri |
 | Biji | Elips via `Graphics` | Final |
 | Partikel daun & debu | Bentuk kecil via `Graphics` | Final |
+| Gerbang tujuan | Bingkai `Graphics` + berkas & pendar cahaya via canvas gradient | Final |
+| Titik cahaya gerbang | Gradient radial 16×16 via canvas | Final |
 
 Cara menggantinya dengan aset asli dijelaskan di `NOTES.md`.
 
