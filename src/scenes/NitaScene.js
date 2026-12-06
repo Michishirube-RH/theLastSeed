@@ -6,20 +6,20 @@ import { GameState } from '../GameState.js';
 import { audio } from '../ui/audioInstance.js';
 
 /**
- * KakekScene — adegan pembuka di 1-1.
+ * NitaScene — adegan pembuka di 1-1.
  *
  * Urutan:
- *   1. Kakek berdialog dengan Araksa (DialogueBox + potret placeholder).
- *   2. Dua biji jatuh dari tangan Kakek ke tangan Araksa.
+ *   1. Nita berdialog dengan Araksa (DialogueBox, tanpa potret).
+ *   2. Dua biji jatuh dari tangan Nita ke tangan Araksa.
  *   3. Biji tumbuh menjadi Tunas A dan Tunas B (animasi ~1,5 detik).
  *   4. Scene ditutup, gameplay dilanjutkan.
  *
  * Scene ini overlay di atas Level (Level di-pause), jadi latar level tetap
  * terlihat dan tidak perlu menggambar ulang dunia.
  */
-export default class KakekScene extends Phaser.Scene {
+export default class NitaScene extends Phaser.Scene {
   constructor() {
-    super('Kakek');
+    super('Nita');
   }
 
   init(data) {
@@ -40,7 +40,7 @@ export default class KakekScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay - 1);
 
     this.box = new DialogueBox(this);
-    this.box.show('Kakek', STORY.kakek[0], { portrait: 'npc_idle_0' });
+    this.box.show('Nita', STORY.nita[0]);
 
     this.hint = this.add
       .text(GAME_W / 2, GAME_H - 152, 'klik / spasi untuk lanjut', {
@@ -62,13 +62,11 @@ export default class KakekScene extends Phaser.Scene {
 
     if (this.phase === 'dialog') {
       this.lineIndex++;
-      if (this.lineIndex < STORY.kakek.length) {
-        const line = STORY.kakek[this.lineIndex];
+      if (this.lineIndex < STORY.nita.length) {
+        const line = STORY.nita[this.lineIndex];
         // Baris terakhir diucapkan Araksa.
-        const byAraksa = this.lineIndex === STORY.kakek.length - 1;
-        this.box.show(byAraksa ? 'Araksa' : 'Kakek', line, {
-          portrait: byAraksa ? 'tex_araksa_portrait' : 'npc_idle_0',
-        });
+        const byAraksa = this.lineIndex === STORY.nita.length - 1;
+        this.box.show(byAraksa ? 'Araksa' : 'Nita', line);
         return;
       }
       // Dialog habis -> mulai adegan biji.
@@ -79,7 +77,7 @@ export default class KakekScene extends Phaser.Scene {
     }
   }
 
-  /** Biji jatuh dari Kakek ke tangan Araksa, lalu tumbuh jadi dua tunas. */
+  /** Biji jatuh dari Nita ke tangan Araksa, lalu tumbuh jadi dua tunas. */
   seedSequence() {
     const level = this.scene.get('Level');
     const npc = level && level.npcSprite ? level.npcSprite : null;
@@ -106,7 +104,7 @@ export default class KakekScene extends Phaser.Scene {
           alpha: 1,
           duration: 140,
           onComplete: () => {
-            // Busur parabola dari Kakek ke Araksa.
+            // Busur parabola dari Nita ke Araksa.
             this.tweens.add({
               targets: seed,
               x: toX + (i === 0 ? -14 : 14),
@@ -168,14 +166,14 @@ export default class KakekScene extends Phaser.Scene {
 
   finishSequence() {
     this.done = true;
-    GameState.storySeen.kakek = true;
+    GameState.storySeen.nita = true;
 
     this.cameras.main.fadeOut(220, 13, 9, 4);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       const level = this.scene.get('Level');
       this.scene.resume('Level');
       this.scene.stop();
-      if (level && level.events) level.events.emit('kakek-closed');
+      if (level && level.events) level.events.emit('nita-closed');
     });
   }
 }

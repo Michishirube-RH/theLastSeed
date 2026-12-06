@@ -85,7 +85,7 @@ Zip siap kumpul: `TUNAS.zip` (berisi `index.html`, `NOTES.md`, `CREDITS.md`).
 | Perintah | Yang diperiksa | Butuh dev server? |
 |---|---|---|
 | `node validate-levels.mjs` | Semua level bisa diselesaikan, tidak ada duri di titik spawn, dan **semua papan bisa dipijak** (BFS sadar head-bonk) | Tidak |
-| `node verify.mjs` | 63 cek: boot, tileset, sprite, 10 level, fisika, UI, menu, kanvas jembatan, ending (MC tidak tertutup pohon), audio (9 slot, loop BGM, tombol M) | **Ya** (port 5175) |
+| `node verify.mjs` | 66 cek: boot, tileset, sprite, 10 level, fisika, UI, menu, kanvas jembatan, ending (MC tidak tertutup pohon), audio (9 slot, loop BGM, tombol M), dialog tanpa potret | **Ya** (port 5175) |
 | `node botplay.mjs` | Bot keyboard memainkan 15 sesi (semua level & tunas) | **Ya** (port 5175) |
 
 Contoh menjalankan satu level saja (PowerShell):
@@ -125,11 +125,11 @@ Hasil yang diharapkan:
 │  │  ├─ assets.js          # daftar gambar, crop, & audio (SOUNDS)
 │  │  └─ story.js           # teks cerita
 │  ├─ objects/              # Player, Hazard, Bridge, platform, Companion
-│  ├─ scenes/               # Boot, Menu, Level, Story, Kakek, BridgeBuild, Choice, Ending
+│  ├─ scenes/               # Boot, Menu, Level, Story, Nita, BridgeBuild, Choice, Ending
 │  └─ ui/                   # DialogueBox, WitherBar, AudioManager
 ├─ assets/                  # SEMUA aset di satu tempat
 │  ├─ game/                 # file yang di-import build (gambar + araksa/)
-│  ├─ npc/                  # karakter Kakek (3 frame idle 32x32)
+│  ├─ npc/                  # karakter Nita (3 frame idle 32x32)
 │  ├─ monsters/             # mushroom/ (sprite monster, dipotong saat boot)
 │  ├─ kenney/               # tileset sumber Kenney (CC0)
 │  ├─ sound/                # musik (music/, backsound/) & SFX (sounds/) — lihat CREDITS.md

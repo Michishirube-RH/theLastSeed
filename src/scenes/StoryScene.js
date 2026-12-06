@@ -6,7 +6,7 @@ import { audio } from '../ui/audioInstance.js';
 /**
  * StoryScene — teks cerita pendek antar-stage.
  * Memakai DialogueBox (kotak dialog + potret) supaya konsisten dengan
- * adegan Kakek di level 1-1.
+ * adegan Nita di level 1-1.
  *
  * Baris muncul satu per satu, bisa di-skip dengan Spasi / klik.
  */
@@ -19,7 +19,6 @@ export default class StoryScene extends Phaser.Scene {
     this.lines = data.lines || [];
     this.next = data.next || { type: 'resume' };
     this.speaker = data.speaker || 'Araksa';
-    this.portrait = data.portrait === undefined ? 'tex_araksa_portrait' : data.portrait;
     this.lineIndex = 0;
     this.done = false;
   }
@@ -91,7 +90,7 @@ export default class StoryScene extends Phaser.Scene {
       return;
     }
     const line = this.lines[this.lineIndex];
-    this.box.show(this.speaker, line, { portrait: this.portrait });
+    this.box.show(this.speaker, line);
     this.lineIndex++;
 
     // Auto lanjut kalau pemain diam (tidak menghalangi gameplay).

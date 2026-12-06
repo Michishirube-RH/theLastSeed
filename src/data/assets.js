@@ -15,7 +15,7 @@
 // Karakter : sprite Araksa dari folder assets/characters/araksa/
 //            (10 frame: idle 3, jalan 4, lompat 3)
 //            Arah kiri dibuat dengan flip horizontal — tidak ada file terpisah.
-// NPC      : karakter Kakek dari folder assets/npc/ (3 frame idle 32x32).
+// NPC      : karakter Nita dari folder assets/npc/ (3 frame idle 32x32).
 // Monster  : MonoPixelArt "Forest Monsters" — Mushroom (3 spritesheet 80x64).
 //            Lisensi custom: boleh dipakai & dimodifikasi, TIDAK boleh dijual
 //            ulang / didistribusikan ulang sebagai paket aset. Lihat CREDITS.md.
@@ -42,7 +42,7 @@ export const IMAGES = {
   araksa_jump_1: img('araksa/jump_1.png'),
   araksa_jump_2: img('araksa/jump_2.png'),
 
-  // --- NPC Kakek (assets/npc/, 3 frame idle 32x32) ---
+  // --- NPC Nita (assets/npc/, 3 frame idle 32x32) ---
   // URL ditulis literal (bukan lewat helper) supaya `pixel tes.png` yang besar
   // tidak ikut di-glob dan ter-bundle.
   npc_idle_0: new URL('../../assets/npc/pixel frame 1.png', import.meta.url).href,
@@ -140,10 +140,10 @@ export const ARAKSA_FRAMES = {
 };
 
 /**
- * NPC Kakek — 3 file 32x32 di assets/npc/ digabung jadi SATU spritesheet
- * horizontal ('npc_kakek') oleh BootScene, lalu dianimasikan sebagai idle.
+ * NPC Nita — 3 file 32x32 di assets/npc/ digabung jadi SATU spritesheet
+ * horizontal ('npc_nita') oleh BootScene, lalu dianimasikan sebagai idle.
  */
-export const NPC_SHEET = 'npc_kakek';
+export const NPC_SHEET = 'npc_nita';
 export const NPC_FRAME_W = 32;
 export const NPC_FRAME_H = 32;
 export const NPC_ORDER = ['npc_idle_0', 'npc_idle_1', 'npc_idle_2'];
@@ -247,7 +247,7 @@ export const SOUNDS = {
   // --- Musik latar (loop) ---
   // Ceria/bersemangat: dipakai di level, jembatan, dan ending.
   bgm_level: new URL('../../assets/sound/music/time_for_adventure.mp3', import.meta.url).href,
-  // Ambient/tenang: dipakai di menu, cerita, Kakek, dan layar pilihan.
+  // Ambient/tenang: dipakai di menu, cerita, Nita, dan layar pilihan.
   bgm_calm: new URL(
     '../../assets/sound/backsound/Sketchbook 2025-12-11_VERSE.ogg',
     import.meta.url
@@ -266,5 +266,4 @@ export const PLACEHOLDERS = [
   'tex_tunasB',
   'tex_spike',
   'tex_seed',
-  'tex_araksa_portrait',
 ];

@@ -194,7 +194,7 @@ export default class MenuScene extends Phaser.Scene {
           'Tile level: Kenney "Pixel Platformer: Farm Expansion"',
           '  www.kenney.nl  —  lisensi CC0 (public domain)',
           '',
-          'Karakter Araksa & Kakek: aset tim Tunas',
+          'Karakter Araksa & Nita: aset tim Tunas',
           'Latar: aset tim Tunas',
           'Potret Araksa: placeholder, digambar lewat kode',
           'Musik: Tallbeard Studios / Abstraction — CC0 1.0',

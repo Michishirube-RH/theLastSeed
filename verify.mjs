@@ -2,8 +2,8 @@
 // verify.mjs — verifikasi menyeluruh, satu skrip, tanpa langkah rapuh.
 //
 // Yang diuji:
-//   1. Boot: tileset, sprite Araksa, potret, Kakek, animasi
-//   2. Cutscene Kakek: dialog -> biji -> dua tunas tumbuh -> kembali ke level
+//   1. Boot: tileset, sprite Araksa, potret, Nita, animasi
+//   2. Cutscene Nita: dialog -> biji -> dua tunas tumbuh -> kembali ke level
 //   3. Game feel: gerak, animasi, lompat penuh, variable jump, coyote
 //   4. 10 level terbangun (tile, duri, runtuh, gerak, tunas pengikut)
 //   5. Tidak ada kematian otomatis saat diam di semua level
@@ -40,16 +40,16 @@ async function newPage(tag) {
   return p;
 }
 
-/** Tutup overlay cerita/Kakek yang sedang aktif. */
+/** Tutup overlay cerita/Nita yang sedang aktif. */
 async function clearOverlays(p) {
   for (let i = 0; i < 20; i++) {
     const keys = await p.evaluate(() =>
       window.__game.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key)
     );
-    if (keys.includes('Kakek')) {
+    if (keys.includes('Nita')) {
       await p.evaluate(() => {
         const g = window.__game;
-        const s = g.scene.getScene('Kakek');
+        const s = g.scene.getScene('Nita');
         // Scene bisa sudah "aktif" tapi create() belum selesai, sehingga
         // box/camera belum ada. Lewati; loop di luar mencoba lagi.
         if (!s || !s.box || !s.cameras || !s.cameras.main || s.done) return;
@@ -93,8 +93,8 @@ async function clearOverlays(p) {
       frames,
       araksaSheet: tex('araksa'),
       portrait: tex('tex_araksa_portrait'),
-      npcSheet: tex('npc_kakek'),
-      npcFrames: tex('npc_kakek') ? g.textures.get('npc_kakek').frameTotal - 1 : 0,
+      npcSheet: tex('npc_nita'),
+      npcFrames: tex('npc_nita') ? g.textures.get('npc_nita').frameTotal - 1 : 0,
       tunasA: tex('tex_tunasA'),
       tunasB: tex('tex_tunasB'),
       spike: tex('tex_spike'),
@@ -106,29 +106,32 @@ async function clearOverlays(p) {
     ? ok('Tileset Kenney 112 tile', `${boot.frames} frame`)
     : no('Tileset Kenney', `frames=${boot.frames}`);
   boot.araksaSheet ? ok('Spritesheet Araksa dibuat', 'araksa') : no('Spritesheet Araksa', 'tidak ada');
-  boot.portrait ? ok('Potret placeholder Araksa', 'ada') : no('Potret Araksa', 'tidak ada');
+  // Potret sudah dihapus dari DialogueBox — pastikan teksturnya TIDAK dibuat lagi.
+  !boot.portrait
+    ? ok('Potret placeholder sudah dihapus', 'tidak ada tex_araksa_portrait')
+    : no('Potret masih dibuat', 'tex_araksa_portrait ada');
   boot.npcSheet && boot.npcFrames === 3
-    ? ok('Spritesheet Kakek (assets/npc)', `${boot.npcFrames} frame`)
-    : no('Kakek', `sheet=${boot.npcSheet} frames=${boot.npcFrames}`);
+    ? ok('Spritesheet Nita (assets/npc)', `${boot.npcFrames} frame`)
+    : no('Nita', `sheet=${boot.npcSheet} frames=${boot.npcFrames}`);
   boot.tunasA && boot.tunasB && boot.spike
     ? ok('Placeholder tunas & duri', 'lengkap')
     : no('Placeholder', 'tidak lengkap');
   boot.anims.length === 7
     ? ok('7 animasi (Araksa + NPC + 3 monster)', boot.anims.join(', '))
     : no('Animasi', boot.anims.join(','));
-  boot.scenes.includes('Kakek') ? ok('KakekScene terdaftar', 'ada') : no('KakekScene', 'tidak');
+  boot.scenes.includes('Nita') ? ok('NitaScene terdaftar', 'ada') : no('NitaScene', 'tidak');
 
-  // Mulai game -> intro Story -> cutscene Kakek.
+  // Mulai game -> intro Story -> cutscene Nita.
   await p.keyboard.press('Enter');
   await p.waitForTimeout(900);
 
-  let sawKakek = false;
+  let sawNita = false;
   for (let i = 0; i < 20; i++) {
     const keys = await p.evaluate(() =>
       window.__game.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key)
     );
-    if (keys.includes('Kakek')) {
-      sawKakek = true;
+    if (keys.includes('Nita')) {
+      sawNita = true;
       break;
     }
     if (keys.includes('Story')) {
@@ -138,7 +141,34 @@ async function clearOverlays(p) {
       await p.waitForTimeout(300);
     }
   }
-  sawKakek ? ok('Cutscene Kakek terbuka di 1-1', 'ya') : no('Cutscene Kakek', 'tidak terbuka');
+  sawNita ? ok('Cutscene Nita terbuka di 1-1', 'ya') : no('Cutscene Nita', 'tidak terbuka');
+
+  // Kotak dialog harus TANPA potret, dan nama pembicara harus "Nita".
+  const dlg = await p.evaluate(() => {
+    const s = window.__game.scene.getScene('Nita');
+    if (!s || !s.box) return null;
+    const kids = s.box.list.map((c) => c.type);
+    return {
+      hasImage: kids.includes('Image'),
+      speaker: s.box.nameText ? s.box.nameText.text : null,
+      label: (window.__game.scene.getScene('Level').npcSprite ? 'ada' : 'tidak'),
+    };
+  });
+  dlg && dlg.hasImage === false
+    ? ok('Dialog tanpa potret', 'tidak ada objek Image di DialogueBox')
+    : no('Dialog masih punya potret', JSON.stringify(dlg));
+  dlg && dlg.speaker === 'Nita'
+    ? ok('Nama pembicara = Nita', dlg.speaker)
+    : no('Nama pembicara salah', String(dlg && dlg.speaker));
+
+  // Label nama di atas kepala NPC tidak boleh menembus panel dialog.
+  const labelHidden = await p.evaluate(() => {
+    const lv = window.__game.scene.getScene('Level');
+    return lv && lv.npcLabel ? lv.npcLabel.visible : null;
+  });
+  labelHidden === false
+    ? ok('Label NPC tersembunyi saat dialog', 'visible = false')
+    : no('Label NPC menembus dialog', 'visible = ' + labelHidden);
 
   // Jalankan dialog sampai habis (4 baris) lalu tunggu biji + tunas tumbuh.
   for (let i = 0; i < 8; i++) {
@@ -157,18 +187,18 @@ async function clearOverlays(p) {
       npcTex: lv && lv.npcSprite ? lv.npcSprite.texture.key : null,
     };
   });
-  !after.active.includes('Kakek')
-    ? ok('Cutscene Kakek selesai', 'kembali ke gameplay')
-    : no('Cutscene Kakek', 'masih terbuka');
+  !after.active.includes('Nita')
+    ? ok('Cutscene Nita selesai', 'kembali ke gameplay')
+    : no('Cutscene Nita', 'masih terbuka');
   after.companions && after.companions.join('') === 'AB'
     ? ok('Dua tunas mengikuti Araksa', 'A + B')
     : no('Tunas pengikut', JSON.stringify(after.companions));
   after.playerTex === 'araksa'
     ? ok('Pemain memakai sprite Araksa', 'araksa')
     : no('Sprite pemain', String(after.playerTex));
-  after.npcTex === 'npc_kakek'
-    ? ok('Kakek memakai sprite assets/npc', 'npc_kakek')
-    : no('Sprite Kakek', String(after.npcTex));
+  after.npcTex === 'npc_nita'
+    ? ok('Nita memakai sprite assets/npc', 'npc_nita')
+    : no('Sprite Nita', String(after.npcTex));
 
   // =========================================================================
   // 2b. MENU: tombol MULAI harus hidup lagi setelah kembali ke menu
@@ -180,7 +210,7 @@ async function clearOverlays(p) {
     const restartToMenu = async () => {
       await p.evaluate(() => {
         const g = window.__game;
-        for (const k of ['Story', 'Level', 'Kakek', 'Choice', 'BridgeBuild', 'Ending'])
+        for (const k of ['Story', 'Level', 'Nita', 'Choice', 'BridgeBuild', 'Ending'])
           if (g.scene.isActive(k) || g.scene.isPaused(k)) g.scene.stop(k);
         g.scene.start('Menu');
       });
@@ -224,7 +254,7 @@ async function clearOverlays(p) {
     // Kembali ke level 1-1 supaya rangkaian uji berikutnya tetap di tempatnya.
     await p.evaluate(() => {
       const g = window.__game;
-      for (const k of ['Menu', 'Story', 'Kakek', 'Choice', 'BridgeBuild', 'Ending'])
+      for (const k of ['Menu', 'Story', 'Nita', 'Choice', 'BridgeBuild', 'Ending'])
         if (g.scene.isActive(k) || g.scene.isPaused(k)) g.scene.stop(k);
       g.scene.start('Level', { levelName: '1-1' });
     });
@@ -741,7 +771,7 @@ for (const kind of ['A', 'B']) {
     }
 
     // Tutup overlay cerita.
-    if (info.keys.includes('Story') || info.keys.includes('Kakek')) {
+    if (info.keys.includes('Story') || info.keys.includes('Nita')) {
       await clearOverlays(p);
       continue;
     }

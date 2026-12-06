@@ -122,7 +122,7 @@ export default class BootScene extends Phaser.Scene {
 
     // --- Animasi Araksa (dari assets/characters/araksa/) ---
     this.makeAraksaSheet();
-    // --- Spritesheet NPC Kakek (dari assets/npc/) ---
+    // --- Spritesheet NPC Nita (dari assets/npc/) ---
     this.makeNpcSheet();
     this.makeAraksaAnims();
     // --- Animasi monster Mushroom (dari assets/monsters/mushroom/) ---
@@ -136,7 +136,6 @@ export default class BootScene extends Phaser.Scene {
     this.makePropTextures();
 
     // --- Placeholder: karakter & benda yang belum punya file ---
-    this.makeAraksaPortrait();
     this.makeTunasTexture('tex_tunasA', COLORS.tunasA, COLORS.tunasALeaf);
     this.makeTunasTexture('tex_tunasB', COLORS.tunasB, COLORS.tunasBLeaf);
     this.makeSpikeTexture();
@@ -181,7 +180,7 @@ export default class BootScene extends Phaser.Scene {
 
   /**
    * Gabungkan 3 file PNG NPC (assets/npc/pixel frame 1..3.png) menjadi SATU
-   * spritesheet horizontal 'npc_kakek' (96x32) untuk animasi idle.
+   * spritesheet horizontal 'npc_nita' (96x32) untuk animasi idle.
    */
   makeNpcSheet() {
     if (!NPC_ORDER.every((k) => this.textures.exists(k))) return;
@@ -433,30 +432,7 @@ export default class BootScene extends Phaser.Scene {
   }
 
   /**
-   * Potret Araksa untuk DialogueBox — PLACEHOLDER kotak berlabel.
-   *
-   * Folder assets/characters/araksa/Visual novel/ berisi potret 500x500, tapi SENGAJA belum dipakai
-   * sebelum lisensi non-AI-nya dipastikan (aturan lomba melarang aset AI).
-   * Kalau nanti sudah pasti, cukup tambahkan file dan ganti di assets.js.
-   */
-  makeAraksaPortrait() {
-    const s = 96;
-    const g = this.add.graphics();
-    g.fillStyle(COLORS.araksaCloth, 0.25);
-    g.fillRoundedRect(0, 0, s, s, 8);
-    g.lineStyle(2, COLORS.uiAccent, 0.5);
-    g.strokeRoundedRect(1, 1, s - 2, s - 2, 8);
-    // Siluet kepala + bahu sederhana supaya terbaca sebagai potret.
-    g.fillStyle(COLORS.araksaSkin, 0.5);
-    g.fillCircle(s / 2, s * 0.38, s * 0.17);
-    g.fillRoundedRect(s * 0.28, s * 0.56, s * 0.44, s * 0.36, 8);
-    g.fillStyle(COLORS.araksaHair, 0.55);
-    g.fillRoundedRect(s * 0.31, s * 0.2, s * 0.38, s * 0.16, 6);
-    g.generateTexture('tex_araksa_portrait', s, s);
-    g.destroy();
-  }
-
-  /** Tunas: pot kecil + daun. Warna beda untuk A dan B. */
+   * Tunas: pot kecil + daun. Warna beda untuk A dan B. */
   makeTunasTexture(key, bodyColor, leafColor) {
     const w = 26;
     const h = 36;

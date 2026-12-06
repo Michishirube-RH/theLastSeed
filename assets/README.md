@@ -5,7 +5,7 @@ Semua aset mentah proyek dikumpulkan di sini supaya root proyek bersih.
 | Folder | Isi | Dipakai build? |
 |---|---|---|
 | `game/` | Gambar yang benar-benar di-import game: `tilemap_packed.png`, langit, daratan, pohon, rumah, dan `araksa/` (10 frame) | **Ya** (lewat `src/data/assets.js`) |
-| `npc/` | Karakter NPC Kakek: `pixel frame 1..3.png` (3 frame idle 32x32) + `pixel tes.png` (referensi besar) | **Ya** (3 frame; `pixel tes.png` tidak dipakai) |
+| `npc/` | Karakter NPC Nita: `pixel frame 1..3.png` (3 frame idle 32x32) + `pixel tes.png` (referensi besar) | **Ya** (3 frame; `pixel tes.png` tidak dipakai) |
 | `kenney/` | Paket sumber Kenney *Pixel Platformer: Farm Expansion* (CC0) + lisensi | Tidak langsung |
 | `background/stage-1/` | Aset latar lama stage 1 (sumber) | Tidak langsung |
 | `background/stage-3/` | Aset latar lama stage 3 (sumber) | Tidak langsung |

@@ -191,7 +191,7 @@ export default class LevelScene extends Phaser.Scene {
     // --- Tunas pengikut (hanya yang masih dibawa) ---
     this.buildCompanions();
 
-    // --- Kakek (kalau level punya NPC) ---
+    // --- Nita (kalau level punya NPC) ---
     this.buildNpc(L);
 
     // --- UI ---
@@ -232,13 +232,15 @@ export default class LevelScene extends Phaser.Scene {
     // Saat level di-resume setelah adegan cerita, mainkan fade-in lagi supaya
     // peralihannya tidak terasa "patah".
     //
-    // PENTING: overlay cerita/Kakek memutar bgm_calm (lihat scene-nya). Tanpa
+    // PENTING: overlay cerita/Nita memutar bgm_calm (lihat scene-nya). Tanpa
     // mengembalikan bgm_level di sini, seluruh sisa level akan dimainkan dengan
     // musik ambient karena tidak ada yang memulihkannya.
     this.events.off('resume');
     this.events.on('resume', () => {
       this.cameras.main.fadeIn(180, 26, 18, 8);
       audio.playBgm('bgm_level');
+      // Label nama NPC muncul lagi setelah overlay dialog ditutup.
+      if (this.npcLabel) this.npcLabel.setVisible(true);
     });
   }
 
@@ -321,7 +323,7 @@ export default class LevelScene extends Phaser.Scene {
       if (!this.textures.exists(key)) return;
       this.add.image(x, baseY, key).setOrigin(0.5, 1).setDepth(DEPTH.decorBack).setAlpha(alpha);
     };
-    prop('prop_greenhouse', 690, 0.9); // rumah kaca (area desa Kakek)
+    prop('prop_greenhouse', 690, 0.9); // rumah kaca (area desa Nita)
     prop('prop_deadtree', 60);
     prop('prop_deadtree', 900);
     prop('prop_fence', 480, 0.9);
@@ -547,18 +549,18 @@ export default class LevelScene extends Phaser.Scene {
     }
   }
 
-  /** Kakek (NPC) — sprite dari assets/npc/ (3 frame idle). */
+  /** Nita (NPC) — sprite dari assets/npc/ (3 frame idle). */
   buildNpc(L) {
     if (!L.npc) return;
     const x = colToX(L.npc.c) + TILE / 2;
     const y = rowToY(L.npc.r);
     const hasNpcSheet = this.textures.exists(NPC_SHEET);
 
-    if (L.npc.type === 'kakek' && hasNpcSheet) {
+    if (L.npc.type === 'nita' && hasNpcSheet) {
       this.npcSprite = this.add
         .sprite(x, y, NPC_SHEET, 0)
         .setOrigin(0.5, 1)
-        // 1.5x supaya Kakek terlihat lebih tinggi daripada Araksa (32x32 -> 48px).
+        // 1.5x supaya Nita terlihat lebih tinggi daripada Araksa (32x32 -> 48px).
         .setScale(1.5)
         .setDepth(DEPTH.player - 2);
       if (this.anims.exists('npc_idle')) this.npcSprite.play('npc_idle');
@@ -568,9 +570,12 @@ export default class LevelScene extends Phaser.Scene {
     }
 
     // Label nama di atas kepala (jarak 16 px supaya tidak menempel ke kepala).
+    // Disimpan sebagai properti supaya bisa disembunyikan saat overlay dialog
+    // terbuka — kalau tidak, label ini menempel di tepi panel dialog dan
+    // terlihat seperti bagian dari kotak dialog itu.
     const labelY = y - this.npcSprite.displayHeight - 16;
-    this.add
-      .text(x, labelY, 'Kakek', {
+    this.npcLabel = this.add
+      .text(x, labelY, 'Nita', {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#f2e0c0',
@@ -1128,14 +1133,14 @@ export default class LevelScene extends Phaser.Scene {
       return;
     }
 
-    // Adegan Kakek di layar pertama: biji -> dua tunas tumbuh.
-    if (key === 'kakek') {
+    // Adegan Nita di layar pertama: biji -> dua tunas tumbuh.
+    if (key === 'nita') {
       GameState.storySeen[key] = true;
-      this.scene.launch('Kakek', { next: { type: 'resume' } });
-      // Level ada SETELAH Kakek di daftar scene, jadi tanpa bringToTop adegan
+      this.scene.launch('Nita', { next: { type: 'resume' } });
+      // Level ada SETELAH Nita di daftar scene, jadi tanpa bringToTop adegan
       // ini tergambar di BELAKANG level dan dialognya tidak terlihat sama
       // sekali (depth hanya berlaku di dalam satu scene).
-      this.scene.bringToTop('Kakek');
+      this.scene.bringToTop('Nita');
       this.pauseForOverlay();
       return;
     }
@@ -1172,11 +1177,15 @@ export default class LevelScene extends Phaser.Scene {
    * PENTING: fade/flash kamera adalah tween yang ikut berhenti saat scene
    * di-pause. Kalau fade-in masih berjalan (progress 0, tirai hitam alpha 1),
    * layar akan tertinggal HITAM TOTAL di belakang overlay — bug yang membuat
-   * adegan Kakek tidak terlihat sama sekali. Karena itu semua efek kamera
+   * adegan Nita tidak terlihat sama sekali. Karena itu semua efek kamera
    * di-reset dulu supaya dunia level benar-benar tampil.
    */
   pauseForOverlay() {
     this.cameras.main.resetFX();
+    // Label nama NPC ada di kedalaman UI, jadi bisa menembus panel dialog
+    // overlay dan terlihat seperti bagian dari kotak dialog. Sembunyikan
+    // selama overlay terbuka.
+    if (this.npcLabel) this.npcLabel.setVisible(false);
     this.scene.pause();
   }
 }

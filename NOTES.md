@@ -150,11 +150,11 @@ menumpuk saat level diulang.
 Versi lama memakai `c_kayu3` (crop `kayu3.png`) yang ternyata gambar
 **tumpukan log**, bukan papan — hasilnya terlihat seperti onggokan kayu.
 
-### 9. NPC Kakek memakai aset `assets/npc/`
-Kakek di level 1-1 tidak lagi placeholder kotak abu-abu. Tiga file 32×32
+### 9. NPC Nita memakai aset `assets/npc/`
+Nita di level 1-1 tidak lagi placeholder kotak abu-abu. Tiga file 32×32
 (`pixel frame 1..3.png`) digabung `BootScene.makeNpcSheet()` menjadi
-spritesheet `npc_kakek` (96×32), lalu dianimasikan sebagai `npc_idle`
-(5 fps, loop). Potret dialog memakai frame pertama (`npc_idle_0`).
+spritesheet `npc_nita` (96×32), lalu dianimasikan sebagai `npc_idle`
+(5 fps, loop). Dialog tidak lagi memakai potret — hanya panel dan teks.
 File `pixel tes.png` (3200×3200) hanya referensi dan tidak di-bundle.
 
 ### 10. Monster Mushroom — mati hanya kalau diinjak
@@ -313,19 +313,19 @@ tunas/
       StoryScene.js          # teks cerita antar-stage
       LevelScene.js          # SATU scene generik untuk semua layar
                              #   + export buildLevel(scene, levelIndex)
-      KakekScene.js          # dialog Kakek -> biji jatuh -> tunas tumbuh
+      NitaScene.js          # dialog Nita -> biji jatuh -> tunas tumbuh
       ChoiceScene.js         # layar pilihan pengorbanan
       BridgeBuildScene.js    # popup kanvas: susun 6 papan jadi jembatan
       EndingScene.js         # biji -> pohon -> dunia hijau -> kredit
     ui/
       AudioManager.js        # audio aman (tidak pernah error)
       audioInstance.js       # instance tunggal (hindari circular import)
-      DialogueBox.js         # panel dialog + potret + word-wrap
+      DialogueBox.js         # panel dialog + word-wrap (tanpa potret)
       WitherBar.js           # bar timer layu
 ```
 
 Aset gambar ada di `assets/` (bukan `src/`): `game/` (latar + tileset Kenney),
-`npc/` (Kakek), `characters/araksa/` (Araksa), `monsters/mushroom/` (3 sprite
+`npc/` (Nita), `characters/araksa/` (Araksa), `monsters/mushroom/` (3 sprite
 monster), `kenney/` (tilemap asli), `background/` (arsip).
 
 ### Kenapa gambar ada di `assets/game/` bukan `public/`
@@ -438,7 +438,7 @@ level tetap enak dimainkan (tidak menuntut lompatan sempurna):
 
 | Layar | Ide utama | Rintangan yang dipakai | Jalur ganda |
 |---|---|---|---|
-| 1-1 | Tanah datar untuk mengajarkan jalan & lompat | 13 papan bertangga, **1 monster** (setelah Kakek) | Tidak |
+| 1-1 | Tanah datar untuk mengajarkan jalan & lompat | 13 papan bertangga, **1 monster** (setelah Nita) | Tidak |
 | 1-2 | **Panjat sawah terbuka**: naik 4 tingkat lalu turun ke goal | 2 papan, 3 duri, **1 monster** | **Ya** (jalur bawah) |
 | 1-3 | Lompatan lebih jauh, ritme tiga platform | 14 papan bertangga, 1 duri, **1 monster** | Tidak |
 | 2-1 | Mendaki tiga tingkat; duri menghukum jatuh | 7 papan bertingkat, 3 duri, **2 monster** | Tidak |
@@ -705,8 +705,8 @@ Beberapa bug hanya kelihatan dari tangkapan layar atau dari bot, bukan dari kode
 |---|---|---|
 | Grid tipis di seluruh dunia | Setiap tile Kenney punya bingkai gelap 2px | `makeCleanTileset()` memotong 2px tiap sisi |
 | Peti/papan gepeng | Satu tile 18px diregangkan jadi 90px | Tekstur utuh `plat_*_N` (tile disusun, bukan diregangkan) |
-| Layar **hitam total** saat adegan Kakek | `LevelScene` mem-pause diri saat fade-in masih berjalan; tween kamera ikut berhenti di alpha 1 | `pauseForOverlay()` memanggil `cameras.main.resetFX()` sebelum pause |
-| Dialog Kakek tidak terlihat (dunia tetap tampak) | Urutan scene: `Level` ada setelah `Kakek`, jadi level menggambar di atasnya | `this.scene.bringToTop('Kakek'/'Story'/'Choice')` |
+| Layar **hitam total** saat adegan Nita | `LevelScene` mem-pause diri saat fade-in masih berjalan; tween kamera ikut berhenti di alpha 1 | `pauseForOverlay()` memanggil `cameras.main.resetFX()` sebelum pause |
+| Dialog Nita tidak terlihat (dunia tetap tampak) | Urutan scene: `Level` ada setelah `Nita`, jadi level menggambar di atasnya | `this.scene.bringToTop('Nita'/'Story'/'Choice')` |
 | Story intro dari menu cuma cokelat kosong | Tidak ada scene di belakang `Story` saat dibuka dari menu | `StoryScene` menggambar langit sendiri kalau tidak ada level di belakang |
 | Lubang jatuh terlihat seperti langit | Tidak ada latar bawah tanah | Rectangle gelap dari `GROUND_Y` ke bawah |
 | Pemain bisa melompat **melewati** gerbang goal lalu terjebak di dinding kanan (3-3) | Zona trigger hanya setinggi gerbang (3 tile) | Zona trigger diperpanjang sampai atas layar |
@@ -725,7 +725,7 @@ Beberapa bug hanya kelihatan dari tangkapan layar atau dari bot, bukan dari kode
 | Bot gagal di 3-3 (16 kematian di x=754) setelah monster ditambahkan | Monster kanan berpatroli sampai x=750, tepat di ujung jangkauan papan bergerak c20-22 — pemain yang masih di papan mati sebelum mendarat | Monster digeser; `validate-levels.mjs` menolak patroli yang menyentuh rute papan bergerak atau zona goal |
 | Bot gagal 3-3 (17 kematian di kolom 26) setelah monster diperbesar | Monster c27 terlalu dekat titik pendaratan dari papan bergerak | Digeser ke c28; diverifikasi dengan membandingkan kematian bot dengan vs tanpa monster |
 | Monster penjaga `range: 1` berkedip kiri-kanan | `step()` membalik arah tiap frame karena `minX == maxX` | Ditandai `guarding` → animasi `mush_idle` dan kecepatan 0 |
-| `finishSequence()` error `Cannot read properties of undefined (reading 'fadeOut')` di skrip uji | Scene `Kakek` sudah "aktif" tapi `create()` belum selesai, jadi `cameras.main` belum ada | Skrip uji mengecek `s.box && s.cameras.main && !s.done` sebelum memanggil |
+| `finishSequence()` error `Cannot read properties of undefined (reading 'fadeOut')` di skrip uji | Scene `Nita` sudah "aktif" tapi `create()` belum selesai, jadi `cameras.main` belum ada | Skrip uji mengecek `s.box && s.cameras.main && !s.done` sebelum memanggil |
 | Layar terasa **kosong**, langit terlalu luas | Desain awal hanya menaruh papan yang benar-benar dipakai; sisanya ruang kosong | Kepadatan dinaikkan ke 8–20% per layar (lihat tabel di atas). 2-2 sengaja tetap 4,9% |
 | **45 papan tidak bisa dipijak** di 1-1, 1-3, 2-3, 3-2, 3-4 | Validator lama mengabaikan tinggi badan pemain, jadi papan mustahil tetap "lolos". Papan itu memakai tile yang sama dengan platform asli, sehingga pemain mencoba melompatinya berkali-kali | `validate-levels.mjs` diberi BFS sadar head-bonk; layout dibangun ulang dari baseline `62afc6a` dan tiap papan diuji ulang sebelum diterima |
 | Uji `verify.mjs` gagal: **"Lompat penuh — hanya 9px"** | Papan tambahan di baris 13 di atas tanah, tepat di jalur lari pertama dari spawn — kepala pemain membentur papan sehingga lompatannya terpotong | Papan baru dibatasi baris 4–13 dan koridor `spawn−2 .. spawn+12` dibebaskan dari papan baris ≥ 12 |

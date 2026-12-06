@@ -4,7 +4,7 @@ import { SOUNDS } from './data/assets.js';
 import BootScene from './scenes/BootScene.js';
 import MenuScene from './scenes/MenuScene.js';
 import StoryScene from './scenes/StoryScene.js';
-import KakekScene from './scenes/KakekScene.js';
+import NitaScene from './scenes/NitaScene.js';
 import BridgeBuildScene from './scenes/BridgeBuildScene.js';
 import LevelScene from './scenes/LevelScene.js';
 import ChoiceScene from './scenes/ChoiceScene.js';
@@ -39,7 +39,7 @@ const config = {
     BootScene,
     MenuScene,
     StoryScene,
-    KakekScene,
+    NitaScene,
     LevelScene,
     BridgeBuildScene,
     ChoiceScene,

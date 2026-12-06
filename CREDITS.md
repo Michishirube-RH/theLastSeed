@@ -69,18 +69,18 @@ cermin piksel dari `Kanan/` (dibalik lewat `setFlipX`).
 
 ---
 
-## Aset Visual — NPC Kakek
+## Aset Visual — NPC Nita
 
 | Keterangan | Nilai |
 |---|---|
-| Nama aset | `assets/npc/` — karakter NPC Kakek (idle 3 frame) |
+| Nama aset | `assets/npc/` — karakter NPC Nita (idle 3 frame) |
 | Pembuat | Tim Tunas (aset internal, dibuat untuk proyek ini) |
 | Sumber | Tidak dipublikasikan — berkas asli proyek |
 | Lisensi | Hak milik tim Tunas; dipakai di dalam game ini |
-| File yang dipakai | `pixel frame 1.png`, `pixel frame 2.png`, `pixel frame 3.png` (32×32) → digabung jadi spritesheet `npc_kakek` (96×32) saat boot |
+| File yang dipakai | `pixel frame 1.png`, `pixel frame 2.png`, `pixel frame 3.png` (32×32) → digabung jadi spritesheet `npc_nita` (96×32) saat boot |
 
 `pixel tes.png` (3200×3200) hanya referensi/ekspor besar dan **tidak** ikut
-build. Sprite ini dipakai sebagai Kakek di level 1-1 dan sebagai potret dialog.
+build. Sprite ini dipakai sebagai Nita di level 1-1 (label nama di atas kepala).
 
 > ✅ Tidak ada aset pihak ketiga pada bagian ini, jadi tidak ada kewajiban
 > atribusi eksternal. Kalau ternyata sumbernya pihak ketiga, ganti baris
@@ -142,7 +142,6 @@ dengan Phaser `Graphics` / canvas di `src/scenes/BootScene.js`.
 
 | Objek | Cara dibuat | Status |
 |---|---|---|
-| Potret Araksa (dialog) | Kotak berlabel, via `makeAraksaPortrait()` | Placeholder |
 | Tunas A, Tunas B (pengikut) | Pot + daun, warna berbeda via `Graphics` | Final (gaya sederhana) |
 | Duri | Segitiga via `Graphics` | Placeholder — pack Kenney tidak punya tile duri |
 | Biji | Elips via `Graphics` | Final |
@@ -159,7 +158,7 @@ Cara menggantinya dengan aset asli dijelaskan di `NOTES.md`.
 | Judul | Berkas | Dipakai di |
 |---|---|---|
 | *Time for Adventure* | `assets/sound/music/time_for_adventure.mp3` | Level, susun jembatan, ending |
-| *Sketchbook 2025-12-11 (Verse)* | `assets/sound/backsound/Sketchbook 2025-12-11_VERSE.ogg` | Menu, cerita, Kakek, layar pilihan |
+| *Sketchbook 2025-12-11 (Verse)* | `assets/sound/backsound/Sketchbook 2025-12-11_VERSE.ogg` | Menu, cerita, Nita, layar pilihan |
 
 - **Pembuat:** Abstraction (Benjamin Burnes) / Tallbeard Studios
 - **Paket:** *[Music Assets] FREE Music Loop Bundle*

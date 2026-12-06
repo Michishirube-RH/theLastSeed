@@ -21,7 +21,7 @@
 //   crumbles     : platform runtuh { c0, c1, r }
 //   movers       : platform bergerak { c0, c1, r, axis, dist, speed }
 //   decor        : dekorasi belakang (tidak menabrak)
-//   npc          : tokoh non-pemain (Kakek)
+//   npc          : tokoh non-pemain (Nita)
 //   pit          : jurang pengorbanan (jatuh -> ChoiceScene)
 //   bridgeSpan   : [kolomKiri, kolomKanan] titik jembatan
 //   dual         : layar punya jalur ganda untuk tunas A dan B
@@ -64,7 +64,7 @@ export const LEVELS = [
   {
     id: '1-1', stage: 1, name: '1-1', hint: '1-1',
     next: '1-2',
-    note: 'Intro desa: datar, Kakek di tengah, tanpa bahaya.',
+    note: 'Intro desa: datar, Nita di tengah, tanpa bahaya.',
     spawn: { c: 3, r: 16 },
     goal: { c: 29, r: 13, w: 2, h: 3 },
     tiles: rows([
@@ -92,13 +92,13 @@ export const LEVELS = [
       { tex: 'c_pohon2', c: 21, r: 16 },
       { tex: 'c_pohon1', c: 27, r: 16 },
     ],
-    // Satu monster pengenalan, sengaja SETELAH Kakek (c16) dan jauh dari goal
+    // Satu monster pengenalan, sengaja SETELAH Nita (c16) dan jauh dari goal
     // (c29-30). Tanah 1-1 seluruhnya padat, jadi tidak ada risiko jatuh.
     monsters: [
       { c: 23, r: 16, range: 3, speed: 30 },
     ],
-    npc: { type: 'kakek', c: 16, r: 16 },
-    onEnter: 'kakek',
+    npc: { type: 'nita', c: 16, r: 16 },
+    onEnter: 'nita',
   },
   {
     // REVISI 1-2 — "Panjat Sawah" (layout bertingkat, ruang terbuka).

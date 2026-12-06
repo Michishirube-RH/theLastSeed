@@ -15,10 +15,10 @@ export const STORY = {
   ],
 
   /**
-   * Adegan Kakek di 1-1. Baris terakhir diucapkan Araksa
-   * (lihat KakekScene.advance()).
+   * Adegan Nita di 1-1. Baris terakhir diucapkan Araksa
+   * (lihat NitaScene.advance()).
    */
-  kakek: [
+  nita: [
     'Araksa. Dunia kita sedang membusuk, dan aku sudah terlalu tua untuk mendaki.',
     'Bawa dua biji ini. Mereka bukan benda biasa.',
     'Mereka hidup. Dan mereka akan menuntunmu ke titik pembusukan.',

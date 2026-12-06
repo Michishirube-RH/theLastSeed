@@ -28,9 +28,9 @@ for (let i = 0; i < 16; i++) {
   const k = await p.evaluate(() =>
     window.__game.scene.scenes.filter((s) => s.scene.isActive()).map((s) => s.scene.key)
   );
-  if (k.includes('Kakek')) {
+  if (k.includes('Nita')) {
     await p.evaluate(() => {
-      const s = window.__game.scene.getScene('Kakek');
+      const s = window.__game.scene.getScene('Nita');
       // Scene bisa sudah "aktif" tapi create() belum selesai (box/camera belum
       // ada). Lewati saja; loop di luar akan mencoba lagi.
       if (!s || !s.box || !s.cameras || !s.cameras.main) return;
@@ -73,11 +73,11 @@ await p.evaluate(() => {
   /** Mulai level dari kondisi bersih. */
   window.__start = (name, tunas) => {
     const g = window.__game;
-    window.__state.storySeen = { kakek: true, story1End: true, stage3Start: true, ending: true };
+    window.__state.storySeen = { nita: true, story1End: true, stage3Start: true, ending: true };
     window.__state.chosen = tunas;
     window.__state.sacrificed = tunas ? (tunas === 'A' ? 'B' : 'A') : null;
     window.__state.bridgeBuilt = true;
-    for (const key of ['Ending', 'Story', 'Kakek', 'Choice']) {
+    for (const key of ['Ending', 'Story', 'Nita', 'Choice']) {
       if (g.scene.isActive(key) || g.scene.isPaused(key)) g.scene.stop(key);
     }
     g.scene.stop('Level');
@@ -412,7 +412,7 @@ async function playLevel(name, tunas) {
           reason = 'ENDING';
           break;
         }
-        if (st.active.includes('Story') || st.active.includes('Kakek')) {
+        if (st.active.includes('Story') || st.active.includes('Nita')) {
           const g = window.__game;
           if (g.scene.isActive('Story')) {
             const x = g.scene.getScene('Story');
@@ -421,8 +421,8 @@ async function playLevel(name, tunas) {
               x.finish();
             }
           }
-          if (g.scene.isActive('Kakek')) {
-            const x = g.scene.getScene('Kakek');
+          if (g.scene.isActive('Nita')) {
+            const x = g.scene.getScene('Nita');
             // Scene bisa aktif tapi create() belum selesai (box/camera belum ada).
             if (x && x.box && x.cameras && x.cameras.main && !x.done) {
               x.phase = 'seeds';
