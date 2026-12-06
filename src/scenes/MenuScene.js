@@ -60,37 +60,11 @@ export default class MenuScene extends Phaser.Scene {
       }
     }
 
-    // --- Judul ---
-    const title = this.add
-      .text(GAME_W / 2, 150, STORY.title, {
-        fontFamily: 'monospace',
-        fontSize: '88px',
-        color: '#f2c14e',
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5)
-      .setShadow(0, 6, '#2b1a08', 0, true, true);
+    // --- Judul ("The Last Seed" gaya boba tale, warna tetap) ---
+    const title = this.createTitleLogo(GAME_W / 2, 162);
     title.setAlpha(0);
-    title.setY(170);
-    this.tweens.add({ targets: title, alpha: 1, y: 150, duration: 700, ease: 'Quad.easeOut' });
-
-    // Subtitle: dulu hanya teks #eec39a di atas langit terang — kontrasnya
-    // 1.2:1, praktis tidak terbaca. Sekarang diberi pita gelap tipis + garis
-    // emas supaya terbaca tanpa menyaingi judul.
-    const sub = this.add
-      .text(GAME_W / 2, 216, STORY.subtitle, {
-        fontFamily: 'monospace',
-        fontSize: '22px',
-        color: '#fff0d6',
-        letterSpacing: 4,
-      })
-      .setOrigin(0.5)
-      .setDepth(6);
-    this.add
-      .rectangle(GAME_W / 2, 216, sub.width + 40, sub.height + 14, 0x3b2415, 0.55)
-      .setOrigin(0.5)
-      .setDepth(5)
-      .setStrokeStyle(1, 0xf2c14e, 0.35);
+    title.setY(182);
+    this.tweens.add({ targets: title, alpha: 1, y: 162, duration: 700, ease: 'Quad.easeOut' });
 
     // --- Tombol ---
     this.makeButton(GAME_W / 2, 320, 'MULAI', () => this.startGame());
@@ -129,20 +103,125 @@ export default class MenuScene extends Phaser.Scene {
     this.cameras.main.fadeIn(300, 26, 18, 8);
   }
 
+  /**
+   * Membuat logo judul dua baris bergaya rounded sticker ("boba tale")
+   * dengan palet warna game saat ini (#f2c14e fill, #2b1a08 shadow, outline putih).
+   *
+   * Dirender dengan supersampling 4x lalu di-downsample ke 1x (rotasi sudah
+   * dibakar di kanvas) dan FilterMode.LINEAR supaya tetap anti-aliased halus
+   * walau config game memakai `pixelArt: true`.
+   */
+  createTitleLogo(x, y) {
+    const texKey = 'menu_title_logo';
+    if (!this.textures.exists(texKey)) {
+      const w = 620;
+      const h = 230;
+      const ss = 4;
+
+      // Gambar di kanvas sementara resolusi 4x, lalu downsample halus ke 1x.
+      const hi = document.createElement('canvas');
+      hi.width = w * ss;
+      hi.height = h * ss;
+      const hctx = hi.getContext('2d');
+      hctx.scale(ss, ss);
+      hctx.translate(w / 2, h / 2);
+      hctx.rotate((-2.5 * Math.PI) / 180);
+
+      const fontStack =
+        "'Arial Rounded MT Bold', 'Nunito', 'Fredoka', ui-rounded, 'Trebuchet MS', sans-serif";
+      const lines = [
+        { text: 'The Last', size: 62, y: -44 },
+        { text: 'Seed', size: 82, y: 34 },
+      ];
+
+      hctx.textAlign = 'center';
+      hctx.textBaseline = 'middle';
+      hctx.lineJoin = 'round';
+      hctx.lineCap = 'round';
+      const outlineW = 20;
+
+      // 1) Bayangan jatuh gelap (#2b1a08) di belakang seluruh stiker.
+      for (const line of lines) {
+        hctx.font = `${line.size}px ${fontStack}`;
+        hctx.strokeStyle = '#2b1a08';
+        hctx.lineWidth = outlineW;
+        hctx.strokeText(line.text, 0, line.y + 6);
+        hctx.fillStyle = '#2b1a08';
+        hctx.fillText(line.text, 0, line.y + 6);
+      }
+
+      // 2) Outline putih tebal di kedua baris agar menyatu rapi seperti stiker.
+      for (const line of lines) {
+        hctx.font = `${line.size}px ${fontStack}`;
+        hctx.strokeStyle = '#ffffff';
+        hctx.lineWidth = outlineW;
+        hctx.strokeText(line.text, 0, line.y);
+      }
+
+      // 3) Isi emas (#f2c14e) sesuai warna judul saat ini, ditambah stroke tipis
+      //    membulat agar huruf tampak lebih penuh/bubbly seperti referensi.
+      for (const line of lines) {
+        hctx.font = `${line.size}px ${fontStack}`;
+        hctx.strokeStyle = '#f2c14e';
+        hctx.lineWidth = 3;
+        hctx.strokeText(line.text, 0, line.y);
+        hctx.fillStyle = '#f2c14e';
+        hctx.fillText(line.text, 0, line.y);
+      }
+
+      const canvasTex = this.textures.createCanvas(texKey, w, h);
+      const ctx = canvasTex.getContext();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(hi, 0, 0, w, h);
+      canvasTex.refresh();
+      canvasTex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+
+    return this.add.image(x, y, texKey);
+  }
+
   makeButton(x, y, label, onClick) {
     const w = 240;
-    const h = 46;
+    const h = 48;
+    const r = 9;
+    const lipH = 7;
     const c = this.add.container(x, y);
 
-    const bg = this.add
-      .rectangle(0, 0, w, h, 0x1b1208, 0.85)
-      .setStrokeStyle(2, COLORS.uiAccent, 0.8);
+    const bg = this.add.graphics();
+    const drawBg = ({ face, lip, border, pressed }) => {
+      bg.clear();
+      const offsetY = pressed ? 2 : 0;
+      // Lapisan dasar bevel bawah (memberi efek 3D seperti referensi tombol).
+      bg.fillStyle(lip, 1);
+      bg.fillRoundedRect(-w / 2, -h / 2 + offsetY, w, h - offsetY, r);
+
+      // Permukaan utama tombol di atas bevel bawah.
+      const faceH = h - (pressed ? 3 : lipH) - offsetY;
+      bg.fillStyle(face, 1);
+      bg.fillRoundedRect(-w / 2, -h / 2 + offsetY, w, faceH, {
+        tl: r,
+        tr: r,
+        bl: r - 2,
+        br: r - 2,
+      });
+
+      // Garis tepi tebal (warna aksen emas saat ini).
+      bg.lineStyle(3, border, 1);
+      bg.strokeRoundedRect(-w / 2, -h / 2 + offsetY, w, h - offsetY, r);
+    };
+
+    const normalStyle = { face: 0x332211, lip: 0x120b04, border: COLORS.uiAccent, pressed: false };
+    const hoverStyle = { face: 0x523819, lip: 0x261909, border: 0xffd970, pressed: false };
+    const pressStyle = { face: 0x523819, lip: 0x261909, border: 0xffd970, pressed: true };
+
+    drawBg(normalStyle);
+
     const t = this.add
-      .text(0, 0, label, {
-        fontFamily: 'monospace',
+      .text(0, -lipH / 2 + 1, label, {
+        fontFamily: "'Arial Rounded MT Bold', ui-rounded, 'Trebuchet MS', sans-serif",
         fontSize: '20px',
         color: '#f2e0c0',
-        fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
@@ -156,20 +235,31 @@ export default class MenuScene extends Phaser.Scene {
     // masuk ke separuh kiri tombol (terlihat seperti delay).
     c.setInteractive(new Phaser.Geom.Rectangle(0, 0, w, h), Phaser.Geom.Rectangle.Contains);
 
+    let isHovered = false;
     c.on('pointerover', () => {
-      bg.setFillStyle(COLORS.uiAccent, 0.22);
+      isHovered = true;
+      drawBg(hoverStyle);
       t.setColor('#ffffff');
+      t.setY(-lipH / 2 + 1);
       this.input.setDefaultCursor('pointer');
     });
     c.on('pointerout', () => {
-      bg.setFillStyle(0x1b1208, 0.85);
+      isHovered = false;
+      drawBg(normalStyle);
       t.setColor('#f2e0c0');
+      t.setY(-lipH / 2 + 1);
       this.input.setDefaultCursor('default');
     });
     c.on('pointerdown', () => {
+      drawBg(pressStyle);
+      t.setY(-lipH / 2 + 3);
       audio.unlock();
       audio.play('click');
       onClick();
+    });
+    c.on('pointerup', () => {
+      drawBg(isHovered ? hoverStyle : normalStyle);
+      t.setY(-lipH / 2 + 1);
     });
 
     return c;

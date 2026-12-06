@@ -3,8 +3,7 @@
 // ===========================================================================
 
 export const STORY = {
-  title: 'TUNAS',
-  subtitle: 'Kalah untuk Menang',
+  title: 'The Last Seed',
 
   intro: [
     'Dunia kami layu pelan-pelan.',

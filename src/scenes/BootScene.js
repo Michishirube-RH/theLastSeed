@@ -64,11 +64,10 @@ export default class BootScene extends Phaser.Scene {
     const cx = GAME_W / 2;
     const cy = GAME_H / 2;
     this.add
-      .text(cx, cy - 40, 'TUNAS', {
-        fontFamily: 'monospace',
+      .text(cx, cy - 40, 'The Last Seed', {
+        fontFamily: "'Arial Rounded MT Bold', ui-rounded, sans-serif",
         fontSize: '42px',
         color: '#f2c14e',
-        fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
